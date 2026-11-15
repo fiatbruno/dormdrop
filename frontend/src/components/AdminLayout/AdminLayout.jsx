@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 
-import { Flag, MessageSquareWarning, Users, Search, Menu, X, ArrowUpRight } from "lucide-react";
+import { Flag, MessageSquareWarning, Users, ChartNoAxesColumn, Search, Menu, X, ArrowUpRight } from "lucide-react";
 
 import AdminLogout from "../AdminLogout";
 import logo from "../../assets/Logo.png";
@@ -10,6 +10,11 @@ import "../../pages/Admin/AdminUserDetails.css";
 import "./AdminLayout.css";
 
 const navigation = [
+  {
+    label: "Overview",
+    icon: ChartNoAxesColumn,
+    to: "/admin/statistics",
+  },
   {
     label: "Reported listings",
     icon: Flag,
@@ -47,7 +52,7 @@ export default function AdminLayout({
       >
         <div className="admin-brand">
           <Link
-            to={showUsers ? "/admin/users" : "/staff/reports"}
+            to="/admin/statistics"
             className="admin-brand-link"
             aria-label="DormDrop administration"
           >
