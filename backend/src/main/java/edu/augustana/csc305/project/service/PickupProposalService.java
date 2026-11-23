@@ -77,7 +77,7 @@ public class PickupProposalService {
     // Find a conversation and check user membership
     private Conversation getAuthorizedConversation(
             String conversationId,
-            String email
+            User user
     ) {
         ObjectId id = toObjectId(conversationId);
 
@@ -89,8 +89,6 @@ public class PickupProposalService {
                                         "Conversation not found."
                                 )
                         );
-
-        User user = getCurrentUser(email);
 
         ObjectId userId = user.getId();
 
@@ -110,15 +108,23 @@ public class PickupProposalService {
         return conversation;
     }
 
+    private void requireSchedulingAllowed(Conversation conversation, User user) {
+        if (user.isSuspendedAt(Instant.now())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Messaging is restricted during your account suspension.");
+        }
+        blocks.requireMessagingAllowed(conversation.getBuyerId(), conversation.getSellerId());
+    }
+
     // Create a new pickup proposal
     public PickupProposal createProposal(
             String conversationId,
             String email,
             PickupProposalRequest request
     ) {
-        Conversation conversation =
-                getAuthorizedConversation(conversationId, email);
-        blocks.requireMessagingAllowed(conversation.getBuyerId(), conversation.getSellerId());
+        User user = getCurrentUser(email);
+        Conversation conversation = getAuthorizedConversation(conversationId, user);
+        requireSchedulingAllowed(conversation, user);
 
         if (request == null ||
                 request.meetingPlace() == null ||
@@ -167,11 +173,6 @@ public class PickupProposalService {
             );
         }
 
-        User user = getCurrentUser(email);
-        if (user.getSuspendedUntil() != null && Instant.now().isBefore(user.getSuspendedUntil())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Messaging is restricted during your account suspension.");
-        }
-
         PickupProposal proposal = new PickupProposal(
                 conversation.getId(),
                 user.getId(),
@@ -205,8 +206,8 @@ public class PickupProposalService {
             String conversationId,
             String email
     ) {
-        Conversation conversation =
-                getAuthorizedConversation(conversationId, email);
+        User user = getCurrentUser(email);
+        Conversation conversation = getAuthorizedConversation(conversationId, user);
 
         return pickupProposalRepository
                 .findByConversationIdOrderByTimeCreatedAsc(
@@ -221,9 +222,9 @@ public class PickupProposalService {
             String email,
             PickupStatus decision
     ) {
-        Conversation conversation =
-                getAuthorizedConversation(conversationId, email);
-        blocks.requireMessagingAllowed(conversation.getBuyerId(), conversation.getSellerId());
+        User user = getCurrentUser(email);
+        Conversation conversation = getAuthorizedConversation(conversationId, user);
+        requireSchedulingAllowed(conversation, user);
 
         if (decision != PickupStatus.ACCEPTED &&
                 decision != PickupStatus.REJECTED) {
@@ -253,8 +254,6 @@ public class PickupProposalService {
                     "Pickup proposal not found in this conversation."
             );
         }
-
-        User user = getCurrentUser(email);
 
         // A user cannot accept or decline their own proposal
         if (user.getId().equals(proposal.getIdSuggester())) {
