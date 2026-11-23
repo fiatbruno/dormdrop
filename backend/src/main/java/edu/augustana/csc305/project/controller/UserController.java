@@ -173,6 +173,7 @@ public class UserController {
                 user.getAboutYou() == null
                         ? ""
                         : user.getAboutYou(),
+                user.getProfilePictureUrl(),
                 user.getRole(),
                 PermissionPolicy.capabilities(user.getRole()).stream().sorted().toList()
         );

@@ -7,6 +7,7 @@ import java.util.List;
 public record SellerReviewsResponse(
         String sellerName,
         String sellerBio,
+        String profilePictureUrl,
         boolean sellerVerified,
         Instant memberSince,
         long reviewCount,

@@ -11,6 +11,7 @@ public record ProfileResponse(
     boolean emailVerified,
     String campus,
     String aboutYou,
+    String profilePictureUrl,
     UserRole role,
     List<Capability> capabilities
 ){
