@@ -76,7 +76,6 @@ export default function AdminStatistics() {
       <div className="admin-statistics">
         <header className="admin-statistics__heading">
           <div>
-            <p className="admin-statistics__eyebrow">Campus administration</p>
             <h1>Marketplace statistics</h1>
             <p>Monitor registered members and listings currently available in the marketplace.</p>
           </div>
