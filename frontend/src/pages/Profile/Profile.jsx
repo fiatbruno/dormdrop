@@ -191,14 +191,14 @@ function Profile({
   const [blockedUsersOpen, setBlockedUsersOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
+  const savedName = user?.name || "";
+  const savedBio = user?.aboutYou || "";
   useEffect(() => {
-    if (user) {
-      // Populate editable fields when server profile data changes.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setName(user.name || "");
-      setBio(user.about || "");
-    }
-  }, [user]);
+    // Synchronize the editor when the saved fields change.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setName(savedName);
+    setBio(savedBio);
+  }, [savedName, savedBio]);
 
   const activeListings = listings.filter(
     (item) =>
@@ -237,7 +237,7 @@ function Profile({
     try {
       await onSaveProfile({
         name: name.trim(),
-        about: bio.trim(),
+        aboutYou: bio.trim(),
       });
 
       setMessage("Profile updated successfully!");
@@ -415,7 +415,7 @@ function Profile({
                           onChange={(event) =>
                             setName(event.target.value)
                           }
-                          maxLength={100}
+                          maxLength={120}
                           required
                         />
                       </div>
@@ -460,7 +460,7 @@ function Profile({
                           onChange={(event) =>
                             setBio(event.target.value)
                           }
-                          maxLength={300}
+                          maxLength={500}
                           rows={2}
                           placeholder="Keeping good finds on campus."
                         />
