@@ -174,7 +174,7 @@ public class PickupProposalService {
         }
 
         PickupProposal proposal = new PickupProposal(
-                conversation.getId(),
+                conversation,
                 user.getId(),
                 meetingPlace,
                 request.timePickup(),

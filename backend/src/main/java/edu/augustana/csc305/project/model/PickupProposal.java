@@ -15,6 +15,9 @@ public class PickupProposal {
     private ObjectId id;
 
     private ObjectId conversationId;
+    private ObjectId listingId;
+    private ObjectId buyerId;
+    private ObjectId sellerId;
     private ObjectId idSuggester;
     private String meetingPlace;
     private LocalDateTime timePickUp;
@@ -44,6 +47,18 @@ public class PickupProposal {
         this.timeCreated = Instant.now();
         this.timeResponded = null;
     }
+
+    public PickupProposal(Conversation conversation, ObjectId suggester, String meetingPlace,
+                          LocalDateTime timePickUp, String meetingNote) {
+        this(conversation.getId(), suggester, meetingPlace, timePickUp, meetingNote);
+        listingId = conversation.getListingId();
+        buyerId = conversation.getBuyerId();
+        sellerId = conversation.getSellerId();
+    }
+
+    public ObjectId getListingId() { return listingId; }
+    public ObjectId getBuyerId() { return buyerId; }
+    public ObjectId getSellerId() { return sellerId; }
 
     public ObjectId getId() {
         return id;
