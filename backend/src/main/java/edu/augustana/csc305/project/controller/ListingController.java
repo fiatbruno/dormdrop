@@ -3,6 +3,7 @@ package edu.augustana.csc305.project.controller;
 
 import edu.augustana.csc305.project.dto.CreateListingRequest;
 import edu.augustana.csc305.project.dto.ListingDetailsResponse;
+import edu.augustana.csc305.project.dto.SimilarListingResponse;
 import edu.augustana.csc305.project.model.Listing;
 import edu.augustana.csc305.project.model.ListingStatus;
 import edu.augustana.csc305.project.service.ListingService;
@@ -71,6 +72,11 @@ public class ListingController {
         ObjectId listingId = convertToObjectId(id);
 
         return service.getListingById(listingId, authentication == null ? null : authentication.getName());
+    }
+
+    @GetMapping("/{id}/similar")
+    public List<SimilarListingResponse> getSimilarListings(@PathVariable String id, Authentication authentication) {
+        return service.getSimilarListings(convertToObjectId(id), authentication == null ? null : authentication.getName());
     }
 
     @PostMapping
