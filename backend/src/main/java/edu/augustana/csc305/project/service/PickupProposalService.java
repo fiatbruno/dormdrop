@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 
@@ -126,60 +127,9 @@ public class PickupProposalService {
         Conversation conversation = getAuthorizedConversation(conversationId, user);
         requireSchedulingAllowed(conversation, user);
 
-        if (request == null ||
-                request.meetingPlace() == null ||
-                request.meetingPlace().isBlank()) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Meeting place is required."
-            );
-        }
-
-        if (request.timePickup() == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Pickup time is required."
-            );
-        }
-
-        if (!request.timePickup().atZone(CAMPUS_TIME_ZONE)
-                .toInstant().isAfter(Instant.now())) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Pickup time must be in the future."
-            );
-        }
-
-        String meetingPlace = request.meetingPlace().trim();
-
-        if (meetingPlace.length() > 200) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Meeting place cannot exceed 200 characters."
-            );
-        }
-
-        String meetingNote =
-                request.note() == null
-                        ? ""
-                        : request.note().trim();
-
-        if (meetingNote.length() > 500) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Meeting note cannot exceed 500 characters."
-            );
-        }
-
-        PickupProposal proposal = new PickupProposal(
-                conversation,
-                user.getId(),
-                meetingPlace,
-                request.timePickup(),
-                meetingNote
-        );
+        validateProposal(request);
+        PickupProposal proposal = new PickupProposal(conversation, user.getId(), request.meetingPlace(),
+                request.timePickup(), request.note());
 
         PickupProposal savedProposal =
                 pickupProposalRepository.save(proposal);
@@ -199,6 +149,30 @@ public class PickupProposalService {
         );
 
         return savedProposal;
+    }
+
+    private void validateProposal(PickupProposalRequest request) {
+        if (request == null || request.meetingPlace() == null || request.meetingPlace().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Meeting place is required.");
+        }
+        if (request.meetingPlace().length() > 200 || request.note().length() > 500) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Meeting place must be at most 200 characters and note at most 500 characters.");
+        }
+        if (request.timePickup() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pickup time is required.");
+        }
+        if (CAMPUS_TIME_ZONE.getRules().getValidOffsets(request.timePickup()).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Choose a pickup time that exists in Central Time.");
+        }
+        if (!isFuturePickup(request.timePickup(), Instant.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pickup time must be in the future.");
+        }
+    }
+
+    private boolean isFuturePickup(LocalDateTime pickup, Instant now) {
+        return pickup != null && pickup.atZone(CAMPUS_TIME_ZONE).toInstant().isAfter(now);
     }
 
     // Retrieve all proposals for a conversation
