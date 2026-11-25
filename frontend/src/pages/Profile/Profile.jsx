@@ -1,5 +1,6 @@
 
 import ListingImage from "../../components/ListingImage";
+import ProfileAvatar from "../../components/ProfileAvatar/ProfileAvatar";
 import useAuth from "../../hooks/useAuth";
 import Button from "../../components/Button/Button";
 import { useEffect, useRef, useState } from "react";
@@ -210,16 +211,6 @@ function Profile({
     (item) => item.status === "SOLD"
   );
 
-  const initials =
-    name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase() || "?";
-
   function handleLogout() {
     logout();
     navigate("/login", { replace: true });
@@ -380,9 +371,7 @@ function Profile({
                   className="profile-section"
                 >
                   <div className="profile-user">
-                    <div className="profile-avatar">
-                      {initials}
-                    </div>
+                    <ProfileAvatar name={name} photoUrl={user?.profilePictureUrl} className="profile-avatar" />
 
                     <div>
                       <h2>{name || "Your profile"}</h2>

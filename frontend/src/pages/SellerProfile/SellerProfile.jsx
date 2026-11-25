@@ -4,6 +4,7 @@ import { startConversation } from "../../api/messagingApi";
 import { getSellerReviews } from "../../api/profileApi";
 import Footer from "../../components/Footer/Footer";
 import Navbar from "../../components/Navbar/Navbar";
+import ProfileAvatar from "../../components/ProfileAvatar/ProfileAvatar";
 import "./SellerProfile.css";
 
 const monthAndYear = new Intl.DateTimeFormat("en-US", {
@@ -156,7 +157,6 @@ function SellerCard({ profile, sellerName, score, countLabel, listingId }) {
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
   const [contactError, setContactError] = useState("");
-  const initials = sellerName.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 
   async function messageSeller() {
     setPending(true);
@@ -175,7 +175,7 @@ function SellerCard({ profile, sellerName, score, countLabel, listingId }) {
 
   return (
     <aside className="seller-profile__card seller-profile__seller" aria-label="About the seller">
-      <div className="seller-profile__avatar" aria-hidden="true">{initials}</div>
+      <ProfileAvatar name={sellerName} photoUrl={profile.profilePictureUrl} className="seller-profile__avatar" />
       <p className="seller-profile__name">{sellerName}</p>
       {profile.sellerVerified && <span className="seller-profile__badge">Campus verified</span>}
       {profile.sellerBio && <p className="seller-profile__bio">{profile.sellerBio}</p>}
