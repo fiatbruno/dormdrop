@@ -196,10 +196,14 @@ public class ImageController {
     public ResponseEntity<Resource> getImage(
             @PathVariable String filename, Authentication auth) throws IOException {
 
-        var linked = listings.findAllByPhotoUrl(storage.imageUrl(filename));
+        String url = storage.imageUrl(filename);
+        var linked = listings.findAllByPhotoUrl(url);
         User viewer = auth == null || linked.stream().allMatch(visibility::visible)
                 ? null : users.findByEmail(auth.getName()).orElse(null);
-        if (linked.isEmpty() || linked.stream().anyMatch(listing -> !visibility.maySeePhoto(listing, viewer))) {
+        boolean mayRead = linked.isEmpty()
+                ? auth != null && auth.isAuthenticated() && users.hasProfilePicture(url)
+                : linked.stream().allMatch(listing -> visibility.maySeePhoto(listing, viewer));
+        if (!mayRead) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Image not found.");
         }
         Path path = storage.getImage(filename);
