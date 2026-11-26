@@ -49,7 +49,10 @@
 .item-related { margin-top: 36px; }
 .item-related h2 { font-size: 22px; margin: 0 0 16px; }
 .item-related-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.item-related .product-card { box-shadow: none; border-color: #dce4ed; }
+.item-related-state { color: #526278; font-size: 14px; line-height: 1.5; }
+.item-related-state button { margin-top: 8px; }
+.item-related .product-card { box-shadow: none; border-color: #e1e5ea; border-radius: 12px; background: #f9f8f6; }
+.item-related .product-card__body { padding: 14px 16px 16px; }
 .item-related .product-card__media { aspect-ratio: 2.5; }
 .item-related .product-card__category, .item-related .product-card__body > p { display: none; }
 .item-related .product-card h3 { margin: 0; font-size: 13px; }
