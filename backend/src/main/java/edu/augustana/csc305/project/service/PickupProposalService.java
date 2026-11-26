@@ -12,6 +12,7 @@ import edu.augustana.csc305.project.repository.UserRepository;
 
 import org.bson.types.ObjectId;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -134,20 +135,7 @@ public class PickupProposalService {
         PickupProposal savedProposal =
                 pickupProposalRepository.save(proposal);
 
-        // Update the conversation's latest activity
-        Query query = Query.query(
-                Criteria.where("_id").is(conversation.getId())
-        );
-
-        Update update = new Update()
-                .set("lastMessageAt", Instant.now());
-
-        mongoTemplate.updateFirst(
-                query,
-                update,
-                Conversation.class
-        );
-
+        recordActivity(conversation.getId(), savedProposal.getTimeCreated());
         return savedProposal;
     }
 
@@ -205,7 +193,7 @@ public class PickupProposalService {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Decision must be ACCEPTED or DECLINED."
+                    "Decision must be ACCEPTED or REJECTED."
             );
         }
 
@@ -229,12 +217,10 @@ public class PickupProposalService {
             );
         }
 
-        // A user cannot accept or decline their own proposal
-        if (user.getId().equals(proposal.getIdSuggester())) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "You cannot respond to your own proposal."
-            );
+        ObjectId suggester = user.getId().equals(conversation.getBuyerId())
+                ? conversation.getSellerId() : conversation.getBuyerId();
+        if (!suggester.equals(proposal.getIdSuggester())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the recipient can respond.");
         }
 
         if (proposal.getStatus() != PickupStatus.PENDING) {
@@ -244,26 +230,29 @@ public class PickupProposalService {
             );
         }
 
-        // Atomically update only a pending proposal
+        Instant now = Instant.now();
+        if (decision == PickupStatus.ACCEPTED && !isFuturePickup(proposal.getTimePickUp(), now)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This pickup time has already passed.");
+        }
+
+        // Atomically update only a pending proposal for this conversation and recipient.
         Query query = Query.query(
                 Criteria.where("_id").is(id)
                         .and("conversationId")
                         .is(conversation.getId())
-                        .and("status")
-                        .is(PickupStatus.PENDING)
+                        .and("idSuggester").is(suggester)
+                        .and("status").is(PickupStatus.PENDING)
         );
 
         Update update = new Update()
                 .set("status", decision)
-                .set("timeResponded", Instant.now());
+                .set("timeResponded", now);
 
         PickupProposal updatedProposal =
                 mongoTemplate.findAndModify(
                         query,
                         update,
-                        org.springframework.data.mongodb.core
-                                .FindAndModifyOptions.options()
-                                .returnNew(true),
+                        FindAndModifyOptions.options().returnNew(true),
                         PickupProposal.class
                 );
 
@@ -274,20 +263,12 @@ public class PickupProposalService {
             );
         }
 
-        // Update conversation activity
-        Query conversationQuery = Query.query(
-                Criteria.where("_id").is(conversation.getId())
-        );
-
-        Update conversationUpdate = new Update()
-                .set("lastMessageAt", Instant.now());
-
-        mongoTemplate.updateFirst(
-                conversationQuery,
-                conversationUpdate,
-                Conversation.class
-        );
-
+        recordActivity(conversation.getId(), now);
         return updatedProposal;
+    }
+
+    private void recordActivity(ObjectId conversationId, Instant activityAt) {
+        mongoTemplate.updateFirst(Query.query(Criteria.where("_id").is(conversationId)),
+                new Update().max("lastMessageAt", activityAt), Conversation.class);
     }
 }
