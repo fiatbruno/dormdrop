@@ -175,6 +175,7 @@ function Profile({
   refreshing = false,
   error = "",
   onSaveProfile,
+  onChangePhoto,
   onMarkSold,
   onRelist,
   onResetPassword,
@@ -188,6 +189,8 @@ function Profile({
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [pending, setPending] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoInput = useRef(null);
   const [visibilityDialog, setVisibilityDialog] = useState(null);
   const [blockedUsersOpen, setBlockedUsersOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -237,6 +240,38 @@ function Profile({
         "Unable to save profile. Please try again."
       );
     } finally {
+      setPending(false);
+    }
+  }
+
+  async function changePhoto(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !user || !onChangePhoto || pending) return;
+
+    setMessage("");
+    setActionError("");
+    if (!["image/jpeg", "image/png"].includes(file.type) || file.size === 0) {
+      setActionError("Choose a JPG or PNG image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setActionError("Choose a profile photo up to 5 MB.");
+      return;
+    }
+
+    setPending(true);
+    setUploadingPhoto(true);
+    try {
+      await onChangePhoto(file);
+      setMessage("Profile photo updated.");
+    } catch (error) {
+      const reason = error.response?.data?.message;
+      setActionError(error.response?.status === 413
+        ? "Choose a profile photo up to 5 MB."
+        : reason || "Unable to upload your photo. Please try again.");
+    } finally {
+      setUploadingPhoto(false);
       setPending(false);
     }
   }
@@ -309,7 +344,7 @@ function Profile({
         <Navbar showSearch={false} />
 
         <header className="profile-heading">
-          <h1>Profile</h1>
+          <h1>Profile &amp; settings</h1>
           <p>
             Your campus identity, listings, and account controls.
           </p>
@@ -386,6 +421,28 @@ function Profile({
                           : "Email not verified"}
                       </span>
                     </div>
+
+                    {user && onChangePhoto && (
+                      <div className="profile-photo-control">
+                        <input
+                          ref={photoInput}
+                          type="file"
+                          accept="image/jpeg,image/png"
+                          aria-label="Choose profile photo"
+                          hidden
+                          disabled={pending}
+                          onChange={changePhoto}
+                        />
+                        <Button
+                          type="button"
+                          className="profile-photo-button"
+                          disabled={pending}
+                          onClick={() => photoInput.current?.click()}
+                        >
+                          {uploadingPhoto ? "Uploading…" : "Change photo"}
+                        </Button>
+                      </div>
+                    )}
                   </div>
 
                   <form
@@ -463,7 +520,7 @@ function Profile({
                     <button
                       type="submit"
                       className="profile-save-button"
-                      disabled={!onSaveProfile || pending}
+                      disabled={!user || !onSaveProfile || pending}
                     >
                       {pending
                         ? "Please wait..."
