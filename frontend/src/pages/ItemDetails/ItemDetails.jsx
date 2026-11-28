@@ -511,6 +511,11 @@ function ItemDetailsContent({ id }) {
                       </div>
                     </div>
                     <p>Ask about the item or arrange a pickup in messages.</p>
+                    {listingOwnerId && (
+                      <Link className="item-seller-reviews" to={"/sellers/" + encodeURIComponent(listingOwnerId)}>
+                        View seller reviews
+                      </Link>
+                    )}
                   </div>
                   <p className="item-safety">
                     Meet on campus, in a public place. Inspect the item before

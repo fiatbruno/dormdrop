@@ -5,10 +5,12 @@ import edu.augustana.csc305.project.dto.CompletedTransactionResponse;
 import edu.augustana.csc305.project.model.CompletedTransaction;
 import edu.augustana.csc305.project.service.TransactionCompletionService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.http.CacheControl;
@@ -71,14 +73,17 @@ public class TransactionCompletionController {
         ));
     }
 
-    public record ReviewRequest(@NotNull @Min(1) @Max(5) Integer rating, @Size(max = 500) String comment) {}
+    public record ReviewRequest(
+            @NotNull @Min(1) @Max(5) @Digits(integer = 1, fraction = 0) BigDecimal rating,
+            @Size(max = 500) String comment
+    ) {}
 
     @PostMapping("/review")
     public ResponseEntity<CompletedTransactionResponse> submitReview(
             @PathVariable String offerId, @Valid @RequestBody ReviewRequest request, Authentication authentication
     ) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(CompletedTransactionResponse.from(
-                service.submitReview(offerId, authentication, request.rating(), request.comment())));
+                service.submitReview(offerId, authentication, request.rating().intValueExact(), request.comment())));
     }
 
     @GetMapping("/seller-reviews")

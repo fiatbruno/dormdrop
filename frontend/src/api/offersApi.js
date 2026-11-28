@@ -16,10 +16,6 @@ export async function submitSellerReview(offerId, review) {
   return (await api.post(`${transactionPath(offerId)}/review`, review)).data;
 }
 
-export async function getSellerReviews(offerId) {
-  return (await api.get(`${transactionPath(offerId)}/seller-reviews`)).data;
-}
-
 export async function getOffer(offerId) {
   const { data } = await api.get(offerPath(offerId));
   return data;

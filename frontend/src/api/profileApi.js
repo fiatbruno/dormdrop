@@ -16,6 +16,14 @@ export async function getProfile() {
   return data;
 }
 
+export async function getSellerReviews(sellerId, page, signal) {
+  const { data } = await api.get("/users/" + encodeURIComponent(sellerId) + "/seller-reviews", {
+    params: { page },
+    signal,
+  });
+  return data;
+}
+
 // Update display name and bio
 export async function saveProfile(profile) {
   const { data, status } = await api.put(endpoints.profile, profile);

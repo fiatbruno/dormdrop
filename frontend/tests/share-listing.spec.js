@@ -109,3 +109,32 @@ test("a missing shared listing shows a safe unavailable state", async ({
   await expect(page.getByText(/no longer available or the link is invalid/i)).toBeVisible();
   await expect(page.getByText("A useful desk")).toHaveCount(0);
 });
+
+test("a prospective buyer can read seller reviews from a listing", async ({ page }) => {
+  await mockListingPage(page);
+  await page.route("**/api/v1/users/seller-1/seller-reviews?*", (route) => {
+    const firstPage = new URL(route.request().url()).searchParams.get("page") === "0";
+    return route.fulfill({ json: {
+      sellerName: "Alex Morgan",
+      reviews: [{
+        rating: firstPage ? 5 : 4,
+        comment: firstPage ? "Exactly as described" : "",
+        submittedAt: firstPage ? "2025-11-12T21:00:00Z" : "2025-11-11T21:00:00Z",
+      }],
+      hasMore: firstPage,
+    } });
+  });
+
+  await page.goto("/items/shared-listing");
+  await page.getByRole("link", { name: "View seller reviews" }).click();
+  await expect(page.getByRole("heading", { name: "Alex Morgan" })).toBeVisible();
+  const reviews = page.getByRole("region", { name: "Seller reviews" });
+  await expect(reviews).toContainText("5 out of 5 stars");
+  await expect(reviews).toContainText("Exactly as described");
+
+  await reviews.getByRole("link", { name: "Next reviews" }).click();
+  await expect(reviews).toContainText("4 out of 5 stars");
+  await expect(reviews).not.toContainText("Exactly as described");
+  await reviews.getByRole("link", { name: "Previous reviews" }).click();
+  await expect(reviews).toContainText("Exactly as described");
+});

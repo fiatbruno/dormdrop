@@ -2,6 +2,7 @@
 package edu.augustana.csc305.project.service;
 
 import com.mongodb.MongoException;
+import edu.augustana.csc305.project.dto.SellerReviewsResponse;
 import edu.augustana.csc305.project.model.CompletedTransaction;
 import edu.augustana.csc305.project.model.Conversation;
 import edu.augustana.csc305.project.model.Listing;
@@ -42,6 +43,7 @@ public class TransactionCompletionService {
             ZoneId.of("America/Chicago");
 
     private static final int MAX_ATTEMPTS = 8;
+    private static final int REVIEWS_PAGE_SIZE = 20;
 
     private final MongoTemplate mongo;
     private final UserRepository users;
@@ -314,7 +316,10 @@ public class TransactionCompletionService {
         User user = currentUser(authentication);
         ObjectId id = parseId(offerId);
         requireOfferParticipant(id, user);
+        return requireCompletedTransaction(id);
+    }
 
+    private CompletedTransaction requireCompletedTransaction(ObjectId id) {
         CompletedTransaction completed = findByOffer(id);
         if (completed == null) {
             throw error(HttpStatus.NOT_FOUND, "Transaction has not been completed.");
@@ -363,17 +368,15 @@ public class TransactionCompletionService {
             int rating,
             String comment
     ) {
-        CompletedTransaction transaction =
-                getCompletedTransaction(offerId, authentication);
-
-        if (!transaction.getBuyerId().equals(
-                currentUser(authentication).getId()
-        )) {
+        User user = currentUser(authentication);
+        OfferNegotiation offer = requireOfferParticipant(parseId(offerId), user);
+        if (!offer.buyerId().equals(user.getId())) {
             throw error(
                     HttpStatus.FORBIDDEN,
                     "Only the buyer can review the seller."
             );
         }
+        CompletedTransaction transaction = requireCompletedTransaction(offer.id());
 
         if (rating < 1 || rating > 5) {
             throw error(
@@ -440,18 +443,40 @@ public class TransactionCompletionService {
     ) {
         CompletedTransaction transaction =
                 getCompletedTransaction(offerId, authentication);
+        return findSellerReviews(transaction.getSellerId(), 0, 50);
+    }
 
+    public SellerReviewsResponse getSellerProfileReviews(String sellerId, int page) {
+        if (sellerId == null || !ObjectId.isValid(sellerId)) {
+            throw error(HttpStatus.BAD_REQUEST, "Invalid seller ID.");
+        }
+        if (page < 0) {
+            throw error(HttpStatus.BAD_REQUEST, "Review page must not be negative.");
+        }
+
+        ObjectId id = new ObjectId(sellerId);
+        User seller = users.findById(id)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Seller not found."));
+        List<CompletedTransaction.SellerReview> reviews =
+                findSellerReviews(id, (long) page * REVIEWS_PAGE_SIZE, REVIEWS_PAGE_SIZE + 1);
+        boolean hasMore = reviews.size() > REVIEWS_PAGE_SIZE;
+        return new SellerReviewsResponse(
+                seller.getName(), hasMore ? reviews.subList(0, REVIEWS_PAGE_SIZE) : reviews, hasMore);
+    }
+
+    private List<CompletedTransaction.SellerReview> findSellerReviews(ObjectId sellerId, long skip, int limit) {
         Query query = Query.query(
                 Criteria.where("sellerId")
-                        .is(transaction.getSellerId())
-                        .and("sellerReview")
-                        .ne(null)
+                        .is(sellerId)
+                        .and("sellerReview.submittedAt")
+                        .exists(true)
         ).with(
                 Sort.by(
                         Sort.Order.desc("sellerReview.submittedAt"),
                         Sort.Order.desc("_id")
                 )
-        ).limit(50);
+        ).skip(skip).limit(limit);
+        query.fields().include("sellerReview");
 
         return mongo.find(
                         query,

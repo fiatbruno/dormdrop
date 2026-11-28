@@ -230,7 +230,7 @@ test("shows buyer-only receipt confirmation directly in Messages after pickup", 
     expect(route.request().method()).toBe("POST");
     expect(currentUserId).toBe("buyer");
     expect(pickupPassed).toBe(true);
-    completed = { id: "transaction-1", status: "COMPLETED" };
+    completed = { id: "transaction-1", status: "COMPLETED", sellerId: "seller" };
     return route.fulfill({ json: completed });
   });
   await page.route("**/api/v1/offers/offer-1/transaction/review", route => {
@@ -239,7 +239,8 @@ test("shows buyer-only receipt confirmation directly in Messages after pickup", 
     completed = { ...completed, sellerReview: { ...review, submittedAt: "2025-11-12T21:00:00Z" } };
     return route.fulfill({ json: completed });
   });
-  await page.route("**/api/v1/offers/offer-1/transaction/seller-reviews", route => route.fulfill({ json: [completed.sellerReview] }));
+  await page.route("**/api/v1/users/seller/seller-reviews?*", route =>
+    route.fulfill({ json: { sellerName: "Alex", reviews: [completed.sellerReview], hasMore: false } }));
 
   await page.goto("/messages/c1");
   await page.getByRole("button", { name: "Propose pickup", exact: true }).click();
@@ -252,6 +253,7 @@ test("shows buyer-only receipt confirmation directly in Messages after pickup", 
   const exchangeSummary = page.getByRole("region", { name: "Complete your exchange" });
   await expect(exchangeSummary.getByText("Checking exchange status…")).toHaveCount(0);
   await expect(exchangeSummary.getByRole("button", { name: "Confirm item received" })).toHaveCount(0);
+  await expect(exchangeSummary.getByRole("button", { name: "Rate the seller" })).toHaveCount(0);
   await page.getByRole("button", { name: "View conversation" }).click();
 
   proposal = futurePickup;
@@ -302,18 +304,27 @@ test("shows buyer-only receipt confirmation directly in Messages after pickup", 
   await expect(confirmReceipt).toHaveCSS("background-color", "rgb(23, 62, 111)");
   expect(receiptRequests).toBe(0);
   await confirmReceipt.click();
-  await expect(page.getByRole("dialog", { name: "Exchange completed" })).toBeVisible();
+  const exchangeCompleted = page.getByRole("dialog", { name: "Exchange completed" });
+  await expect(exchangeCompleted).toBeVisible();
   expect(receiptRequests).toBe(1);
-  await page.getByRole("dialog", { name: "Exchange completed" }).getByRole("button", { name: "Rate the seller" }).click();
+  await expect(exchangeCompleted.getByRole("button", { name: "Rate the seller" })).toBeVisible();
+  await exchangeCompleted.getByRole("button", { name: "Back to messages" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Rate the seller" }).click();
   const review = page.getByRole("dialog", { name: "How was your exchange?" });
+  await expect(review).toContainText("Your review will appear on Alex’s seller profile.");
   await review.getByRole("button", { name: "Submit review" }).click();
   await expect(review.getByRole("alert")).toContainText("Choose a star rating");
   await review.getByRole("radio", { name: "5 stars" }).check();
-  await review.getByLabel("Your review").fill("Easy pickup");
+  await review.getByLabel("Your review").fill(" Easy pickup ");
   await review.getByRole("button", { name: "Submit review" }).click();
-  await page.getByRole("dialog", { name: "Thanks for your review" }).getByRole("button", { name: "View seller reviews" }).click();
-  await expect(page.getByRole("dialog", { name: "Reviews for Alex" })).toContainText("Easy pickup");
-  await page.reload();
+  const submitted = page.getByRole("dialog", { name: "Thanks for your review" });
+  await expect(submitted.getByText("Submitted", { exact: true })).toBeVisible();
+  await submitted.getByRole("link", { name: "View seller reviews" }).click();
+  await expect(page).toHaveURL(/\/sellers\/seller$/);
+  await expect(page.getByRole("heading", { name: "Alex" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Seller reviews" })).toContainText("Easy pickup");
+  await page.goto("/messages/c1");
   await expect(page.getByText("Completed", { exact: true })).toBeVisible();
   await expect(receiptButton).toHaveCount(0);
   await page.getByRole("button", { name: "Your exchange" }).click();
@@ -325,4 +336,5 @@ test("shows buyer-only receipt confirmation directly in Messages after pickup", 
   await page.reload();
   await expect(exchangeSummary.getByText("Completed", { exact: true })).toBeVisible();
   await expect(exchangeSummary.getByRole("button", { name: "Confirm item received" })).toHaveCount(0);
+  await expect(exchangeSummary.getByRole("button", { name: "Rate the seller" })).toHaveCount(0);
 });

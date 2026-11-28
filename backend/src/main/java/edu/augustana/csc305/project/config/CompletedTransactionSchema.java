@@ -26,6 +26,12 @@ public class CompletedTransactionSchema implements ApplicationRunner {
 
         ensureUniqueIndex(collection, "offerId");
         removeObsoleteListingUniqueIndex(collection);
+        collection.createIndex(
+                Indexes.compoundIndex(Indexes.ascending("sellerId"),
+                        Indexes.descending("sellerReview.submittedAt", "_id")),
+                new IndexOptions().partialFilterExpression(
+                        new Document("sellerReview.submittedAt", new Document("$exists", true)))
+        );
     }
 
     private void removeObsoleteListingUniqueIndex(

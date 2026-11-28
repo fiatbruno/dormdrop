@@ -14,17 +14,20 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -35,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -119,6 +123,74 @@ class TransactionCompletionServiceTest {
         CompletedTransaction completed = service.confirmReceipt(offerId, buyerAuth);
         assertEquals(buyer.getId(), completed.getBuyerId());
         assertEquals(proposal.getId(), completed.getPickupProposalId());
+    }
+
+    @Test
+    void reviewsRequireACompletedTransactionAndItsBuyer() {
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+                () -> service.submitReview(offerId, buyerAuth, 5, "Easy pickup")).getStatusCode());
+        completedTransaction(null);
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
+                () -> service.submitReview(offerId, sellerAuth, 5, "Easy pickup")).getStatusCode());
+        verify(mongo, never()).findAndModify(any(Query.class), any(Update.class),
+                any(FindAndModifyOptions.class), eq(CompletedTransaction.class));
+    }
+
+    @Test
+    void theBuyerCanSubmitAStarRatingWithoutAComment() {
+        var transaction = completedTransaction(null);
+        when(mongo.findAndModify(any(Query.class), any(Update.class),
+                any(FindAndModifyOptions.class), eq(CompletedTransaction.class))).thenAnswer(call -> {
+            Query query = call.getArgument(0);
+            Update update = call.getArgument(1);
+            assertEquals(transaction.getId(), query.getQueryObject().get("_id"));
+            assertTrue(query.getQueryObject().containsKey("sellerReview"));
+            assertNull(query.getQueryObject().get("sellerReview"));
+            Object review = update.getUpdateObject().get("$set", org.bson.Document.class).get("sellerReview");
+            ReflectionTestUtils.setField(transaction, "sellerReview", review);
+            return transaction;
+        });
+
+        var result = service.submitReview(offerId, buyerAuth, 4, null);
+        assertEquals(4, result.getSellerReview().rating());
+        assertEquals("", result.getSellerReview().comment());
+    }
+
+    @Test
+    void anIdenticalReviewCanBeRetriedAndAChangedReviewCannotReplaceIt() {
+        var review = new CompletedTransaction.SellerReview(5, "Easy pickup", now);
+        var transaction = completedTransaction(review);
+
+        assertEquals(transaction, service.submitReview(offerId, buyerAuth, 5, " Easy pickup "));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+                () -> service.submitReview(offerId, buyerAuth, 1, "Changed review")).getStatusCode());
+        assertEquals(review, transaction.getSellerReview());
+    }
+
+    @Test
+    void aSellerProfileReadsReviewsBySellerAndPagesWithoutAnOffer() {
+        var review = new CompletedTransaction.SellerReview(5, "Easy pickup", now);
+        var transaction = completedTransaction(review);
+        when(users.findById(seller.getId())).thenReturn(Optional.of(seller));
+        when(mongo.find(any(Query.class), eq(CompletedTransaction.class)))
+                .thenReturn(Collections.nCopies(21, transaction));
+
+        var profile = service.getSellerProfileReviews(seller.getId().toHexString(), 1);
+
+        assertEquals(seller.getName(), profile.sellerName());
+        assertEquals(Collections.nCopies(20, review), profile.reviews());
+        assertTrue(profile.hasMore());
+        verify(mongo).find(argThat(query -> query.getSkip() == 20 && query.getLimit() == 21
+                && seller.getId().equals(query.getQueryObject().get("sellerId"))
+                && query.getFieldsObject().containsKey("sellerReview")), eq(CompletedTransaction.class));
+    }
+
+    private CompletedTransaction completedTransaction(CompletedTransaction.SellerReview review) {
+        var transaction = new CompletedTransaction(offer.id(), listingId, buyer.getId(), seller.getId(),
+                conversationId, new ObjectId(), now);
+        ReflectionTestUtils.setField(transaction, "sellerReview", review);
+        when(mongo.findOne(any(Query.class), eq(CompletedTransaction.class))).thenReturn(transaction);
+        return transaction;
     }
 
     private PickupProposal pickup(User proposer, LocalDateTime time) {
