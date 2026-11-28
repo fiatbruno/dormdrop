@@ -170,7 +170,8 @@ public class ConversationService {
         Listing listing = mongoTemplate.findById(conversation.getListingId(), Listing.class);
         var summary = !visibility.visible(listing) ? null : new ConversationResponse.ListingSummary(
                 listing.getIdString(), listing.getTitle(), listing.getPrice(), listing.getListingType(),
-                listing.getStatus().name(), listing.getImageUrl());
+                listing.getStatus().name(), listing.getImageUrl(),
+                listing.getReservedOfferId() == null ? null : listing.getReservedOfferId().toHexString());
         String preview = messageRepository.findFirstByConversationIdOrderBySentAtDesc(conversation.getId())
                 .map(message -> message.getContent()).orElse("");
         long unread = messageRepository.countByConversationIdAndSenderIdNotAndReadAtIsNull(conversation.getId(), current.getId());
@@ -184,9 +185,10 @@ public class ConversationService {
         OfferNegotiation offer = mongoTemplate.findOne(active, OfferNegotiation.class);
         if (offer == null) offer = mongoTemplate.findOne(Query.query(participants).with(newest), OfferNegotiation.class);
         return new ConversationResponse(conversation.getId().toHexString(), current.getId().toHexString(),
-                new ConversationResponse.Participant(other == null ? "Member unavailable" : other.getName(),
-                        other != null && other.isEmailVerified()), summary, preview,
-                conversation.getCreatedAt(), conversation.getLastMessageAt(), unread, offer == null ? null : OfferDtos.from(offer));
+                new ConversationResponse.Participant(other == null ? "Deleted account" : other.getName(),
+                        other != null && other.isEmailVerified(), other == null), summary, preview,
+                conversation.getCreatedAt(), conversation.getLastMessageAt(), unread,
+                offer == null || other == null ? null : OfferDtos.from(offer));
     }
 
     private User getUserByEmail(String email) {
