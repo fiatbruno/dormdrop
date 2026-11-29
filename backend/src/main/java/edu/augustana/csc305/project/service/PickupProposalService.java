@@ -30,6 +30,7 @@ public class PickupProposalService {
     private final ConversationRepository conversationRepository;
     private final UserRepository userRepository;
     private final MongoTemplate mongoTemplate;
+    private final UserBlockService blocks;
 
     private static final ZoneId CAMPUS_TIME_ZONE =
             ZoneId.of("America/Chicago");
@@ -38,12 +39,14 @@ public class PickupProposalService {
             PickupProposalRepository pickupProposalRepository,
             ConversationRepository conversationRepository,
             UserRepository userRepository,
-            MongoTemplate mongoTemplate
+            MongoTemplate mongoTemplate,
+            UserBlockService blocks
     ) {
         this.pickupProposalRepository = pickupProposalRepository;
         this.conversationRepository = conversationRepository;
         this.userRepository = userRepository;
         this.mongoTemplate = mongoTemplate;
+        this.blocks = blocks;
     }
 
     // Find the currently logged-in user
@@ -115,6 +118,7 @@ public class PickupProposalService {
     ) {
         Conversation conversation =
                 getAuthorizedConversation(conversationId, email);
+        blocks.requireMessagingAllowed(conversation.getBuyerId(), conversation.getSellerId());
 
         if (request == null ||
                 request.meetingPlace() == null ||
@@ -219,6 +223,7 @@ public class PickupProposalService {
     ) {
         Conversation conversation =
                 getAuthorizedConversation(conversationId, email);
+        blocks.requireMessagingAllowed(conversation.getBuyerId(), conversation.getSellerId());
 
         if (decision != PickupStatus.ACCEPTED &&
                 decision != PickupStatus.REJECTED) {

@@ -31,19 +31,22 @@ public class MessageService {
     private final ConversationRepository conversationRepository;
     private final ConversationService conversationService;
     private final UserRepository userRepository;
+    private final UserBlockService blocks;
 
     public MessageService(
             MessageRepository messageRepository,
             ConversationRepository conversationRepository,
             ConversationService conversationService,
             UserRepository userRepository,
-            SimpMessagingTemplate messagingTemplate
+            SimpMessagingTemplate messagingTemplate,
+            UserBlockService blocks
     ) {
         this.messageRepository = messageRepository;
         this.conversationRepository = conversationRepository;
         this.conversationService = conversationService;
         this.userRepository = userRepository;
         this.messagingTemplate = messagingTemplate;
+        this.blocks = blocks;
     }
 
     public Message sendMessage(
@@ -76,6 +79,8 @@ public class MessageService {
         }
         User buyer = getParticipant(conversation.getBuyerId());
         User seller = getParticipant(conversation.getSellerId());
+
+        blocks.requireMessagingAllowed(buyer.getId(), seller.getId());
 
         Message message = new Message(
                 conversation.getId(),
