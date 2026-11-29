@@ -437,7 +437,7 @@ const token = makeSessionToken(Math.floor(Date.now() / 1000) + 3600);
     await page.route("**/api/v1/auth/login", (route) =>
       route.fulfill({
         status: 403,
-        json: { message: "Account verification required." },
+        json: { message: "Please verify your email before logging in." },
       }),
     );
     await page.route("**/api/v1/home/shared-item", (route) => {
@@ -453,8 +453,11 @@ const token = makeSessionToken(Math.floor(Date.now() / 1000) + 3600);
     await page.getByLabel("Password", { exact: true }).fill("passwordsample");
     await page.getByRole("button", { name: "Log In", exact: true }).click();
 
-    await expect(page.getByRole("alert")).toHaveText("Invalid email or password.");
+    await expect(page.getByRole("alert")).toHaveText(
+      "Please verify your email before logging in.",
+    );
     await expect(page).toHaveURL("/login");
+    expect(await page.evaluate(() => localStorage.getItem("token"))).toBeNull();
     expect(listingRequests).toBe(0);
   });
 

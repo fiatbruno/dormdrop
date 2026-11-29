@@ -99,6 +99,7 @@ class SuspendedAuthenticationTest {
         Claims claims = mock(Claims.class);
         when(jwt.parseToken("token")).thenReturn(claims);
         when(claims.getSubject()).thenReturn(user.getEmail());
+        when(claims.get("id", String.class)).thenReturn(user.getId().toHexString());
         user.setSuspendedUntil(Instant.now().plusSeconds(60));
         assertThrows(LockedException.class, () -> details.loadUserByUsername(user.getEmail()));
         MockHttpServletRequest request = new MockHttpServletRequest();
