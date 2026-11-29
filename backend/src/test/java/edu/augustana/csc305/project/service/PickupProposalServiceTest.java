@@ -104,6 +104,77 @@ class PickupProposalServiceTest {
         verifyNoMoreInteractions(proposals);
     }
 
+    @Test
+    void onlyTheRecipientCanRespondAndAnAtomicUpdateRejectsASecondDecision() {
+        var proposal = proposal(buyer, future());
+        String id = proposal.getId().toHexString();
+        when(mongo.findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class),
+                eq(PickupProposal.class))).thenAnswer(call -> {
+            Query query = call.getArgument(0);
+            Update update = call.getArgument(1);
+            assertEquals(new Document("_id", proposal.getId()).append("conversationId", conversation.getId())
+                    .append("idSuggester", buyer.getId()).append("status", PickupStatus.PENDING), query.getQueryObject());
+            var values = update.getUpdateObject().get("$set", Document.class);
+            assertEquals(PickupStatus.ACCEPTED, values.get("status"));
+            proposal.setStatus(PickupStatus.ACCEPTED);
+            proposal.setTimeResponded(values.get("timeResponded", Instant.class));
+            return proposal;
+        });
+
+        assertStatus(HttpStatus.FORBIDDEN, () -> service.respondToProposal(conversationId(), id,
+                buyer.getEmail(), PickupStatus.ACCEPTED));
+        assertEquals(PickupStatus.ACCEPTED, service.respondToProposal(conversationId(), id,
+                seller.getEmail(), PickupStatus.ACCEPTED).getStatus());
+        assertNotNull(proposal.getTimeResponded());
+        assertStatus(HttpStatus.CONFLICT, () -> service.respondToProposal(conversationId(), id,
+                seller.getEmail(), PickupStatus.REJECTED));
+        verify(mongo).findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class),
+                eq(PickupProposal.class));
+    }
+
+    @Test
+    void expiredProposalsCanBeDeclinedButCannotBeAccepted() {
+        var proposal = proposal(seller, LocalDateTime.now(CAMPUS).minusHours(1));
+        String id = proposal.getId().toHexString();
+        assertStatus(HttpStatus.CONFLICT, () -> service.respondToProposal(conversationId(), id,
+                buyer.getEmail(), PickupStatus.ACCEPTED));
+        verifyNoInteractions(mongo);
+        when(mongo.findAndModify(any(Query.class), any(Update.class), any(FindAndModifyOptions.class),
+                eq(PickupProposal.class))).thenAnswer(call -> {
+            var update = call.<Update>getArgument(1).getUpdateObject().get("$set", Document.class);
+            assertEquals(PickupStatus.REJECTED, update.get("status"));
+            proposal.setStatus(PickupStatus.REJECTED);
+            return proposal;
+        });
+        assertEquals(PickupStatus.REJECTED, service.respondToProposal(conversationId(), id,
+                buyer.getEmail(), PickupStatus.REJECTED).getStatus());
+    }
+
+    @Test
+    void aConcurrentResponseCannotOverwriteTheFirstOne() {
+        var proposal = proposal(seller, future());
+        assertStatus(HttpStatus.CONFLICT, () -> service.respondToProposal(conversationId(),
+                proposal.getId().toHexString(), buyer.getEmail(), PickupStatus.REJECTED));
+        verify(mongo, never()).updateFirst(any(Query.class), any(Update.class), eq(Conversation.class));
+    }
+
+    @Test
+    void suspendedParticipantsCannotMutateAProposal() {
+        buyer.setSuspendedUntil(Instant.now().plusSeconds(60));
+        assertStatus(HttpStatus.FORBIDDEN, () -> service.createProposal(conversationId(), buyer.getEmail(),
+                new PickupProposalRequest("Library", future(), "")));
+        assertStatus(HttpStatus.FORBIDDEN, () -> service.respondToProposal(conversationId(),
+                new ObjectId().toHexString(), buyer.getEmail(), PickupStatus.ACCEPTED));
+        verifyNoInteractions(proposals, mongo);
+    }
+
+    private PickupProposal proposal(User proposer, LocalDateTime time) {
+        var proposal = new PickupProposal(conversation.getId(), proposer.getId(), "Library", time, "");
+        proposal.setId(new ObjectId());
+        when(proposals.findById(proposal.getId())).thenReturn(Optional.of(proposal));
+        return proposal;
+    }
+
     private String conversationId() {
         return conversation.getId().toHexString();
     }
