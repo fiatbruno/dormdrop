@@ -77,3 +77,31 @@ test("saves and reloads a profile photo and bio, and shows them on the seller pr
   await expect(seller.getByText("New campus bio")).toBeVisible();
   await expect(page.getByRole("button", { name: "Change photo" })).toHaveCount(0);
 });
+
+test("preserves the default photo and reports invalid or failed uploads", async ({ page }) => {
+  await mockProfile(page);
+  await page.route("**/api/v1/users/me", (route) => route.fulfill({ json: profile }));
+  let attempts = 0;
+  await page.route("**/api/v1/users/me/profile-picture", (route) => {
+    attempts++;
+    return route.fulfill({ status: 500, json: {} });
+  });
+  await page.goto("/profile");
+  const photoButton = page.getByRole("button", { name: "Change photo" });
+  const input = page.locator('input[type="file"]');
+
+  await expect(photoButton).toBeVisible();
+  await input.setInputFiles({ name: "wrong.txt", mimeType: "text/plain", buffer: Buffer.from("text") });
+  await expect(page.getByRole("alert")).toContainText("Choose a JPG or PNG image.");
+  await input.setInputFiles({ name: "large.png", mimeType: "image/png", buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
+  await expect(page.getByRole("alert")).toContainText("Choose a profile photo up to 5 MB.");
+  expect(attempts).toBe(0);
+
+  await input.setInputFiles({ name: "avatar.png", mimeType: "image/png", buffer: picture });
+  await expect(page.getByRole("alert")).toContainText("Unable to upload your photo. Please try again.");
+  await expect(page.locator(".profile-avatar")).toHaveText("AM");
+  await expect(photoButton).toBeEnabled();
+  const box = await photoButton.boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(await page.evaluate(() => globalThis.innerWidth));
+  expect(attempts).toBe(1);
+});
