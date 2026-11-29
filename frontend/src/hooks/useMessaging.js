@@ -177,7 +177,16 @@ export default function useMessaging(id) {
       if (!err.response || err.response.status >= 500) {
         await refreshThread();
         if (version === revision.current) setSendError('Delivery is uncertain. History has been refreshed; check for your message before sending again.');
-      } else if (version === revision.current) setSendError('Message not sent. Your draft is still here. Please try again.');
+      } else if (version === revision.current) {
+        const { data, status } = err.response;
+        if (data?.code === 'MESSAGING_BLOCKED' || data?.code === 'MESSAGING_SUSPENDED') {
+          setSendError(data.message + ' Your draft is still here.');
+        } else if (status === 403) {
+          setSendError('You don’t have permission to send messages in this conversation. Your draft is still here.');
+        } else {
+          setSendError('Message not sent. Your draft is still here. Please try again.');
+        }
+      }
     } finally { sendingRef.current = false; if (mounted.current) setSending(false); }
   }
 

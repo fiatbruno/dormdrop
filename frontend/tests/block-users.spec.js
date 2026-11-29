@@ -37,6 +37,7 @@ async function mockMarketplace(page, state) {
   await page.route("**/api/v1/conversations/conversation-1", (route) => route.fulfill({ json: thread() }));
   await page.route("**/api/v1/conversations/conversation-1/messages", (route) => {
     if (route.request().method() === "POST") {
+      if (state.sendError) return route.fulfill({ status: 403, json: state.sendError });
       if (state.ownBlock || state.reverseBlock) return route.fulfill({ status: 403 });
       state.submitted = route.request().postDataJSON();
       return route.fulfill({ status: 201, json: {
@@ -129,4 +130,17 @@ test("shows an API failure and keeps the block unconfirmed", async ({ page }) =>
     .toHaveText("Could not block Taylor Rivera. Please try again.");
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("textbox", { name: "Write a message" })).toBeEnabled();
+});
+
+test("explains an account suspension even after the other user unblocks the sender", async ({ page }) => {
+  await mockMarketplace(page, { sendError: {
+    code: "MESSAGING_SUSPENDED", message: "Messaging is restricted during your account suspension.",
+  } });
+  await page.goto("/messages/conversation-1");
+  const draft = page.getByRole("textbox", { name: "Write a message" });
+  await draft.fill("Is the lamp available?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Messaging is restricted during your account suspension. Your draft is still here."))
+    .toBeVisible();
+  await expect(draft).toHaveValue("Is the lamp available?");
 });
