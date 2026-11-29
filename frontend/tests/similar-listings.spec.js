@@ -55,3 +55,39 @@ test("loads recommendations and opens their item pages on desktop and mobile", a
   await expect(section.getByText("No similar listings are available right now.")).toBeVisible();
   expect(fullCatalogRequests).toBe(0);
 });
+
+test("shows loading, retries after an error, and shows no matches", async ({ page }) => {
+  await mockItemPage(page);
+  let release;
+  const pending = new Promise((resolve) => { release = resolve; });
+  let requests = 0;
+  await page.route("**/api/v1/home/desk/similar", async (route) => {
+    if (++requests === 1) {
+      await pending;
+      return route.fulfill({ status: 500, json: { message: "Unavailable" } });
+    }
+    return route.fulfill({ json: [] });
+  });
+
+  await page.goto("/items/desk");
+  const section = page.getByRole("region", { name: "More campus finds" });
+  await expect(section.getByRole("status")).toHaveText("Loading similar listings…");
+  release();
+  await expect(section.getByRole("alert")).toContainText("Couldn’t load similar listings.");
+  await section.getByRole("button", { name: "Try again" }).click();
+  await expect(section.getByText("No similar listings are available right now.")).toBeVisible();
+  await expect(section.getByRole("article")).toHaveCount(0);
+});
+
+test("does not ask for recommendations about a seller-hidden listing", async ({ page }) => {
+  await mockItemPage(page, { ...listing, sellerHidden: true });
+  let requested = false;
+  await page.route("**/api/v1/home/desk/similar", (route) => {
+    requested = true;
+    return route.fulfill({ json: [lamp] });
+  });
+  await page.goto("/items/desk");
+  await expect(page.getByRole("heading", { name: "Campus desk", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "More campus finds" })).toHaveCount(0);
+  expect(requested).toBe(false);
+});
