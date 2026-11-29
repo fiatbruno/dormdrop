@@ -1,9 +1,9 @@
 package edu.augustana.csc305.project.service;
 
 import edu.augustana.csc305.project.dto.AdminStatisticsDtos;
+import edu.augustana.csc305.project.model.CompletedTransaction;
 import edu.augustana.csc305.project.model.Listing;
 import edu.augustana.csc305.project.model.ListingStatus;
-import edu.augustana.csc305.project.model.ModerationTypes;
 import edu.augustana.csc305.project.model.User;
 import edu.augustana.csc305.project.security.PermissionPolicy;
 import edu.augustana.csc305.project.security.StaffAccess;
@@ -17,10 +17,12 @@ import org.springframework.stereotype.Service;
 public class AdminStatisticsService {
     private final MongoTemplate mongo;
     private final StaffAccess access;
+    private final ListingVisibilityPolicy visibility;
 
-    public AdminStatisticsService(MongoTemplate mongo, StaffAccess access) {
+    public AdminStatisticsService(MongoTemplate mongo, StaffAccess access, ListingVisibilityPolicy visibility) {
         this.mongo = mongo;
         this.access = access;
+        this.visibility = visibility;
     }
 
     public AdminStatisticsDtos.MarketplaceStatistics getMarketplaceStatistics(Authentication authentication) {
@@ -28,11 +30,12 @@ public class AdminStatisticsService {
 
         long registeredUsers = mongo.count(new Query(), User.class);
         Criteria availableAndVisible = new Criteria().andOperator(
-                Criteria.where("status").is(ListingStatus.AVAILABLE),
-                Criteria.where("moderationVisibility").in(
-                        ModerationTypes.Visibility.VISIBLE.name(), null));
+                new Criteria().orOperator(Criteria.where("status").is(ListingStatus.AVAILABLE),
+                        Criteria.where("status").exists(false)),
+                visibility.visibleCriteria());
         long availableListings = mongo.count(Query.query(availableAndVisible), Listing.class);
+        long completedTransactions = mongo.count(new Query(), CompletedTransaction.class);
 
-        return new AdminStatisticsDtos.MarketplaceStatistics(registeredUsers, availableListings);
+        return new AdminStatisticsDtos.MarketplaceStatistics(registeredUsers, availableListings, completedTransactions);
     }
 }

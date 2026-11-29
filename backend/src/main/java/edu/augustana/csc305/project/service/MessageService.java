@@ -71,6 +71,9 @@ public class MessageService {
         }
 
         User sender = getUserByEmail(userEmail);
+        if (sender.getSuspendedUntil() != null && Instant.now().isBefore(sender.getSuspendedUntil())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Messaging is restricted during your account suspension.");
+        }
         User buyer = getParticipant(conversation.getBuyerId());
         User seller = getParticipant(conversation.getSellerId());
 
@@ -161,7 +164,7 @@ public class MessageService {
     private User getParticipant(ObjectId id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Conversation participant not found."
+                        HttpStatus.CONFLICT, "This account was deleted. You can still read past messages."
                 ));
     }
 

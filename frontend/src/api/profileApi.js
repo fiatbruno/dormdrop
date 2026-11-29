@@ -11,6 +11,10 @@ const endpoints = {
 };
 
 // Get logged-in user's profile
+export async function deleteMyAccount(confirmation) {
+  await api.delete(endpoints.profile, { data: { confirmation } });
+}
+
 export async function getProfile() {
   const { data } = await api.get(endpoints.profile);
   return data;
@@ -32,6 +36,13 @@ export async function getMyListings() {
 export async function updateListingStatus(id, status) {
   const { data } = await api.patch(endpoints.listingStatus(id), null, {
     params: { status },
+  });
+  return data;
+}
+
+export async function updateListingVisibility(id, hidden) {
+  const { data } = await api.patch(`/home/${encodeURIComponent(id)}/visibility`, null, {
+    params: { hidden },
   });
   return data;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { RefreshCw, Users, PackageCheck } from "lucide-react";
+import { RefreshCw, Users, PackageCheck, CircleCheck } from "lucide-react";
 import AdminLayout from "../../components/AdminLayout/AdminLayout";
 import { getAdminMarketplaceStatistics } from "../../api/adminStatisticsApi";
 import "./AdminStatistics.css";
@@ -8,6 +8,7 @@ import "./AdminStatistics.css";
 const EMPTY_STATISTICS = {
   totalRegisteredUsers: null,
   availableListings: null,
+  completedTransactions: null,
 };
 
 function formattedCount(value) {
@@ -34,6 +35,9 @@ function getStatisticsErrorMessage(error) {
       : `The backend returned an error (${status}) while loading marketplace statistics. Check the backend logs and database connection.`;
   }
   if (!error.response) {
+    if (error.message === "The statistics response is missing valid counts.") {
+      return error.message;
+    }
     return "Couldn't reach the backend. Start it on the configured API URL and check VITE_API_URL.";
   }
   return error.response?.data?.detail ||
@@ -77,7 +81,7 @@ export default function AdminStatistics() {
         <header className="admin-statistics__heading">
           <div>
             <h1>Marketplace statistics</h1>
-            <p>Monitor registered members and listings currently available in the marketplace.</p>
+            <p>Monitor registered members, available listings, and completed transactions.</p>
           </div>
           <button
             type="button"
@@ -142,6 +146,18 @@ export default function AdminStatistics() {
                 </p>
                 <p className="admin-statistics__description">
                   Available and visible to members in marketplace search.
+                </p>
+              </article>
+              <article className="admin-statistics__card">
+                <div className="admin-statistics__card-label">
+                  <CircleCheck size={17} aria-hidden="true" />
+                  <h2>Completed transactions</h2>
+                </div>
+                <p className="admin-statistics__value">
+                  {formattedCount(statistics.completedTransactions)}
+                </p>
+                <p className="admin-statistics__description">
+                  Transactions confirmed received by the buyer.
                 </p>
               </article>
             </section>
