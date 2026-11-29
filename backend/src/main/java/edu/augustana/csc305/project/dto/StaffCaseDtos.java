@@ -13,7 +13,8 @@ public final class StaffCaseDtos {
     public record Assignment(@NotNull @Min(0) Long expectedVersion, String assigneeId) {}
     public record CaseSummary(String caseId, String referenceNumber, String listingId, String previousCaseId,
                               CaseStatus status, Priority priority, String assignedTo, Long version,
-                              Instant createdAt, Instant updatedAt, long reportCount) {}
+                              Instant createdAt, Instant updatedAt, long reportCount,
+                              String listingTitle, String sellerName, List<ReportCategory> reasons) {}
     public record QueuePage(List<CaseSummary> items, long total, int page, int size, long totalPages) {}
     public record SellerContext(String sellerId, String displayName) {}
     public record SnapshotMetadata(String id, String listingId, String sellerId, Long listingVersion,

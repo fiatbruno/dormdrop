@@ -113,10 +113,10 @@ export async function saveListingPhotos(id, photos, originalUrls = []) {
     return data;
   } catch (error) {
     if ([404, 405, 501].includes(error.response?.status)) {
-      throw new Error("Photo saving needs the multi-photo backend connection. Your selected photos are still here.");
+      throw new Error("Photo saving needs the multi-photo backend connection. Your selected photos are still here.", { cause: error });
     }
     if (error.response?.status === 413) {
-      throw new Error("The photos are too large to upload. Choose photos up to 5 MB each.");
+      throw new Error("The photos are too large to upload. Choose photos up to 5 MB each.", { cause: error });
     }
     const status = error.response?.status;
     const reason = error.response?.data?.detail || error.response?.data?.message;
@@ -131,6 +131,6 @@ export async function saveListingPhotos(id, photos, originalUrls = []) {
       ? reason
       : status ? messages[status] || "The photo request failed."
         : "Cannot reach the photo upload endpoint. Check that the backend is running and the browser console has no CORS error.";
-    throw new Error(`${message}${status ? ` (HTTP ${status})` : ""} Your selection is kept.`);
+    throw new Error(`${message}${status ? ` (HTTP ${status})` : ""} Your selection is kept.`, { cause: error });
   }
 }

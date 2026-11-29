@@ -82,6 +82,15 @@ class AdminStatisticsServiceTest {
     }
 
     @Test
+    void countsOnlyEmailVerifiedMembers() {
+        service.getMarketplaceStatistics(authentication);
+        ArgumentCaptor<Query> queries = ArgumentCaptor.forClass(Query.class);
+        verify(mongo, times(2)).count(queries.capture(), eq(User.class));
+        assertTrue(queries.getAllValues().get(0).getQueryObject().isEmpty());
+        assertEquals(new Document("emailVerified", true), queries.getAllValues().get(1).getQueryObject());
+    }
+
+    @Test
     void endpointSerializesAllCountsForAdmin() throws Exception {
         when(mongo.count(any(Query.class), eq(User.class))).thenReturn(3L);
         when(mongo.count(any(Query.class), eq(Listing.class))).thenReturn(2L);

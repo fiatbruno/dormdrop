@@ -36,6 +36,7 @@ public class AdminStatisticsService {
         long availableListings = mongo.count(Query.query(availableAndVisible), Listing.class);
         long completedTransactions = mongo.count(new Query(), CompletedTransaction.class);
 
-        return new AdminStatisticsDtos.MarketplaceStatistics(registeredUsers, availableListings, completedTransactions);
+        long verifiedMembers = mongo.count(Query.query(Criteria.where("emailVerified").is(true)), User.class);
+        return new AdminStatisticsDtos.MarketplaceStatistics(registeredUsers, availableListings, completedTransactions, verifiedMembers);
     }
 }

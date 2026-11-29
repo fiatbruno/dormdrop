@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 import static edu.augustana.csc305.project.dto.StaffCaseDtos.*;
 import static edu.augustana.csc305.project.model.ModerationTypes.*;
@@ -37,16 +38,53 @@ public class StaffCaseService {
         this.mongo = mongo; this.users = users; this.access = access; this.transactions = transactions;
     }
 
-    public QueuePage queue(Authentication auth, CaseStatus status, Priority priority, int page, int size) {
+    public QueuePage queue(Authentication auth, CaseStatus status, Priority priority, ReportCategory reason,
+                           String search, String sort, int page, int size) {
         access.require(auth, REVIEW_REPORTS);
         if (page < 0 || size < 1 || size > 100) throw badRequest("Page must be nonnegative; size must be 1 to 100.");
+        String text = search == null ? "" : search.trim();
+        if (text.length() > 200) throw badRequest("Search must be at most 200 characters.");
+        if (!"newest".equals(sort) && !"oldest".equals(sort)) throw badRequest("Invalid sort order.");
         return read(() -> {
-            Criteria criteria = new Criteria();
-            if (status != null) criteria.and("status").is(status);
-            if (priority != null) criteria.and("priority").is(priority);
+            List<Criteria> filters = new ArrayList<>();
+            if (status != null) filters.add(Criteria.where("status").is(status));
+            if (priority != null) filters.add(Criteria.where("priority").is(priority));
+            if (reason != null) {
+                Query reportQuery = Query.query(Criteria.where("category").is(reason));
+                reportQuery.fields().include("caseId");
+                List<ObjectId> ids = mongo.find(reportQuery, Report.class).stream().map(Report::caseId)
+                        .filter(Objects::nonNull).distinct().toList();
+                filters.add(Criteria.where("_id").in(ids));
+            }
+            if (!text.isEmpty()) {
+                Pattern literal = Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                Query snapshotQuery = Query.query(new Criteria().orOperator(Criteria.where("title").regex(literal),
+                        Criteria.where("sellerDisplayName").regex(literal)));
+                snapshotQuery.fields().include("_id");
+                List<ObjectId> snapshotIds = mongo.find(snapshotQuery, ListingSnapshot.class).stream().map(ListingSnapshot::id)
+                        .filter(Objects::nonNull).distinct().toList();
+                Query reportQuery = Query.query(Criteria.where("snapshotId").in(snapshotIds));
+                reportQuery.fields().include("caseId");
+                List<ObjectId> ids = mongo.find(reportQuery, Report.class).stream().map(Report::caseId)
+                        .filter(Objects::nonNull).distinct().toList();
+                List<Criteria> matches = new ArrayList<>(List.of(Criteria.where("referenceNumber").regex(literal),
+                        Criteria.where("_id").in(ids)));
+                if (ObjectId.isValid(text)) {
+                    matches.add(Criteria.where("_id").is(new ObjectId(text)));
+                    matches.add(Criteria.where("listingId").is(new ObjectId(text)));
+                    Query reportIdQuery = Query.query(Criteria.where("_id").is(new ObjectId(text)));
+                    reportIdQuery.fields().include("caseId");
+                    List<ObjectId> reportCaseIds = mongo.find(reportIdQuery, Report.class).stream()
+                            .map(Report::caseId).filter(Objects::nonNull).distinct().toList();
+                    matches.add(Criteria.where("_id").in(reportCaseIds));
+                }
+                filters.add(new Criteria().orOperator(matches));
+            }
+            Criteria criteria = filters.isEmpty() ? new Criteria() : new Criteria().andOperator(filters);
             long total = mongo.count(Query.query(criteria), ModerationCase.class);
+            Sort.Direction direction = "oldest".equals(sort) ? Sort.Direction.ASC : Sort.Direction.DESC;
             List<CaseSummary> items = mongo.find(Query.query(criteria)
-                            .with(Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("_id")))
+                            .with(Sort.by(direction, "createdAt", "_id"))
                             .skip((long)page * size).limit(size), ModerationCase.class)
                     .stream().map(this::summary).toList();
             return new QueuePage(items, total, page, size, total == 0 ? 0 : (total - 1) / size + 1);
@@ -138,10 +176,18 @@ public class StaffCaseService {
         }
     }
     private CaseSummary summary(ModerationCase reportCase) {
+        List<Report> reports = mongo.find(caseQuery(reportCase.id()), Report.class);
+        Query snapshots = Query.query(Criteria.where("caseId").is(reportCase.id())
+                .and("_id").in(reports.stream().map(Report::snapshotId).filter(Objects::nonNull).toList()))
+                .with(Sort.by(Sort.Order.asc("capturedAt"), Sort.Order.asc("_id"))).limit(1);
+        snapshots.fields().exclude("retainedImages");
+        ListingSnapshot snapshot = mongo.findOne(snapshots, ListingSnapshot.class);
         return new CaseSummary(hex(reportCase.id()), reportCase.referenceNumber(), hex(reportCase.listingId()),
                 hex(reportCase.previousCaseId()), reportCase.status(), reportCase.priority(), hex(reportCase.assignedTo()),
                 reportCase.version(), reportCase.createdAt(), reportCase.updatedAt(),
-                mongo.count(Query.query(Criteria.where("caseId").is(reportCase.id())), Report.class));
+                reports.size(), snapshot == null ? null : snapshot.title(),
+                snapshot == null ? null : snapshot.sellerDisplayName(),
+                reports.stream().map(Report::category).filter(Objects::nonNull).distinct().toList());
     }
     private Query caseQuery(ObjectId caseId) {
         return Query.query(Criteria.where("caseId").is(caseId))

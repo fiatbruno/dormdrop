@@ -2,21 +2,20 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 
-import { Flag, MessageSquareWarning, Users, ChartNoAxesColumn, Search, Menu, X, ArrowUpRight } from "lucide-react";
+import { Flag, MessageSquareWarning, Users, LayoutGrid, Search, Menu, X } from "lucide-react";
 
 import AdminLogout from "../AdminLogout";
-import logo from "../../assets/Logo.png";
 import "../../pages/Admin/AdminUserDetails.css";
 import "./AdminLayout.css";
 
 const navigation = [
   {
     label: "Overview",
-    icon: ChartNoAxesColumn,
+    icon: LayoutGrid,
     to: "/admin/statistics",
   },
   {
-    label: "Reported listings",
+    label: "Reports",
     icon: Flag,
     to: "/staff/reports",
   },
@@ -26,7 +25,7 @@ const navigation = [
     to: "/admin/message-reports",
   },
   {
-    label: "Community members",
+    label: "Users",
     icon: Users,
     to: "/admin/users",
   },
@@ -56,7 +55,7 @@ export default function AdminLayout({
             className="admin-brand-link"
             aria-label="DormDrop administration"
           >
-            <img src={logo} alt="DormDrop" />
+            <strong>DormDrop</strong>
           </Link>
 
           <button
@@ -150,7 +149,7 @@ export default function AdminLayout({
 
           <div className="admin-top-actions">
             <Link to="/home">
-              View marketplace <ArrowUpRight size={15} aria-hidden="true" />
+              View marketplace
             </Link>
 
             <span

@@ -15,9 +15,11 @@ public class StaffCaseController {
     public StaffCaseController(StaffCaseService service) { this.service = service; }
     @GetMapping
     public ResponseEntity<QueuePage> queue(Authentication auth, @RequestParam(required=false) CaseStatus status,
-            @RequestParam(required=false) Priority priority, @RequestParam(defaultValue="0") int page,
+            @RequestParam(required=false) Priority priority, @RequestParam(required=false) ReportCategory reason,
+            @RequestParam(required=false) String q, @RequestParam(defaultValue="newest") String sort,
+            @RequestParam(defaultValue="0") int page,
             @RequestParam(defaultValue="20") int size) {
-        return safe(service.queue(auth, status, priority, page, size));
+        return safe(service.queue(auth, status, priority, reason, q, sort, page, size));
     }
     @GetMapping("/{caseId}")
     public ResponseEntity<CaseDetail> detail(Authentication auth, @PathVariable String caseId) {

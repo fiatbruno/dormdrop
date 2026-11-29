@@ -57,7 +57,6 @@ export default function PickupScheduling({ conversationId, currentUserId, open, 
   const [meetingPlace, setMeetingPlace] = useState("");
   const [timePickup, setTimePickup] = useState("");
   const [note, setNote] = useState("");
-
   const refresh = useCallback(async (silent = false) => {
     if (!conversationId) return;
     if (!silent) setLoading(true);
@@ -73,6 +72,8 @@ export default function PickupScheduling({ conversationId, currentUserId, open, 
   }, [conversationId]);
 
   useEffect(() => {
+    // Reset conversation-specific state when switching conversations.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setProposals([]);
     setLoading(true);
     setError("");
@@ -83,6 +84,8 @@ export default function PickupScheduling({ conversationId, currentUserId, open, 
 
   useEffect(() => {
     if (open) {
+      // Reset validation and time when the dialog is reopened.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setFormError("");
       setTimePickup("");
     }

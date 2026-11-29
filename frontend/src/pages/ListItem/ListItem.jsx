@@ -259,7 +259,6 @@ function ListItemForm({ retryKey }) {
         restored.listingType = "For sale";
       }
 
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Restore the persisted draft after mounting.
       setForm(restored);
     } catch {
       setError("Could not restore your saved draft.");
