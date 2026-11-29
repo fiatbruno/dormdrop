@@ -21,6 +21,7 @@ export default function OfferNegotiation({
   currentUserId,
   participant,
   onOfferUpdated,
+  readOnly = false,
 }) {
   const [offer, setOffer] = useState(initialOffer);
   const [counterOpen, setCounterOpen] = useState(false);
@@ -82,7 +83,7 @@ export default function OfferNegotiation({
   const isParticipant =
     Boolean(userId) && (userId === buyerId || userId === sellerId);
 
-  const canRespond =
+  const canRespond = !readOnly &&
     isParticipant &&
     currentStatus === "PENDING" &&
     proposerId !== "" &&

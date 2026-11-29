@@ -1,0 +1,108 @@
+.exchange-dialog.blocking-dialog {
+  width: min(540px, calc(100% - 32px));
+  padding: 29px;
+  border-color: #e3e6eb;
+  border-radius: 11px;
+  background: #fdfdfd;
+  box-shadow: none;
+  color: #143e72;
+  font: 13px/1.55 var(--sans, Arial, sans-serif);
+  overflow-wrap: anywhere;
+}
+
+.blocking-dialog::backdrop {
+  background: rgb(0 0 0 / 75%);
+}
+
+.blocking-dialog h2 {
+  margin: 0 0 19px;
+  color: #0d2255;
+  font: 700 24px/1.25 var(--sans, Arial, sans-serif);
+}
+
+.blocking-dialog p {
+  margin: 0 0 19px;
+  color: #556985;
+}
+
+.blocking-dialog .exchange-dialog__badge {
+  min-width: 88px;
+  margin-bottom: 18px;
+  padding: 4px 12px;
+  background: #eaf5ee;
+  color: #187652;
+  font-size: 11px;
+}
+
+.blocking-actions,
+.blocking-entry {
+  display: grid;
+  gap: 18px;
+}
+
+.blocking-entry {
+  margin-bottom: 18px;
+}
+
+.blocking-actions--confirm {
+  grid-template-columns: 1fr 1.9fr;
+  gap: 14px;
+}
+
+.blocking-dialog button {
+  width: 100%;
+  min-height: 40px;
+  border-color: #c7d2e1;
+  background: transparent;
+  color: #143e72;
+  font-size: 15px;
+}
+
+.blocking-dialog button.blocking-text {
+  border-color: transparent;
+}
+
+.blocking-dialog button.blocking-primary {
+  border-color: #143b6c;
+  background: #143b6c;
+  color: #fff;
+}
+
+.blocking-dialog button.blocking-danger {
+  border-color: #b32217;
+  background: #b32217;
+  color: #fff;
+}
+
+.blocking-callout {
+  margin-bottom: 18px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #eaf2f9;
+}
+
+.blocking-entry .blocking-callout,
+.blocking-callout p {
+  margin-bottom: 0;
+}
+
+.blocking-callout strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.blocking-callout p {
+  font-size: 11px;
+}
+
+.blocking-dialog .blocking-error {
+  color: #a32b2b;
+}
+
+@media (max-width: 480px) {
+  .exchange-dialog.blocking-dialog {
+    padding: 20px;
+  }
+}

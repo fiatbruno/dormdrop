@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api/messagingApi';
 import useMessageSocket from './useMessageSocket';
+import useBlockedUsers, { conversationMember, findBlock } from './useBlockedUsers';
 
 export function uniqueMessages(messages) {
   return [...new Map(messages.map(message => [message.id, message])).values()]
@@ -126,13 +127,25 @@ export default function useMessaging(id) {
     });
   }
 
-  const visibleThread = thread.id === id ? thread : { conversation: null, messages: [] };
+  const blocking = useBlockedUsers();
+  const currentThread = thread.id === id ? thread : null;
+  const conversation = currentThread?.conversation;
+  const member = conversationMember(conversation, currentThread?.messages ?? []);
+  const block = findBlock(blocking.blocks, member);
+  const blockedAt = block?.blockedAt;
+  const messages = useMemo(() => {
+    if (!currentThread) return [];
+    if (!blockedAt) return currentThread.messages;
+    return currentThread.messages.filter((message) =>
+      message.senderId === currentThread.conversation.currentUserId ||
+      Date.parse(message.sentAt) < Date.parse(blockedAt));
+  }, [currentThread, blockedAt]);
   // Effects run after the thread is committed to the page. Never mark a hidden page read.
   useEffect(() => {
     if (thread.id !== id || !id || !thread.conversation) return;
     let cancelled = false;
     const read = async () => {
-      if (document.visibilityState !== 'visible') return;
+      if (blockedAt || document.visibilityState !== 'visible') return;
       if (!thread.messages.some(message => message.senderId !== thread.conversation.currentUserId && !message.readAt)) return;
       const unreadIds = new Set(thread.messages.filter(message => message.senderId !== thread.conversation.currentUserId && !message.readAt).map(message => message.id));
       try {
@@ -148,11 +161,11 @@ export default function useMessaging(id) {
     void read();
     document.addEventListener('visibilitychange', read);
     return () => { cancelled = true; document.removeEventListener('visibilitychange', read); };
-  }, [id, thread, refreshList]);
+  }, [id, thread, refreshList, blockedAt]);
 
   async function send() {
     const content = (drafts[id] || '').trim();
-    if (!content || content.length > 5000 || sendingRef.current || !id) return;
+    if (block || !content || content.length > 5000 || sendingRef.current || !id) return;
     const current = id;
     const version = revision.current;
     sendingRef.current = true; setSending(true); setSendError('');
@@ -174,7 +187,7 @@ export default function useMessaging(id) {
     } finally { sendingRef.current = false; if (mounted.current) setSending(false); }
   }
 
-  return { conversations, ...visibleThread, loading, listLoading, error, listError, sendError,
+  return { conversations, conversation, messages, blocking, member, block, loading, listLoading, error, listError, sendError,
     draft: drafts[id] || '', setDraft: value => setDrafts(previous => ({ ...previous, [id]: value })),
     sending, sentVersion, send, refresh, updateOffer, connection };
 }

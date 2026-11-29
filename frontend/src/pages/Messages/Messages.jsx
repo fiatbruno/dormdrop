@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Tag } from "lucide-react";
+import { Ellipsis, Tag } from "lucide-react";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import ListingImage from "../../components/ListingImage";
 import useMessaging from "../../hooks/useMessaging";
+import { conversationMember, findBlock } from "../../hooks/useBlockedUsers";
 import {
   getMyReportedMessageIds,
   reportMessage,
@@ -14,6 +15,7 @@ import {
 } from "../../api/messagingApi";
 import PickupForm from "../../components/PickupForm/PickupForm";
 import Button from "../../components/Button/Button";
+import BlockingDialog from "../../components/Blocking/BlockingDialog";
 import ExchangeDialog from "../../components/ExchangeDialog/ExchangeDialog";
 import ExchangeOverview from "../../components/ExchangeDialog/ExchangeOverview";
 import ExchangeFlow from "../../components/ExchangeDialog/ExchangeFlow";
@@ -153,7 +155,10 @@ export default function Messages() {
   const [searchParams, setSearchParams] = useSearchParams();
   const chat = useMessaging(conversationId);
   const participantDeleted = chat.conversation?.participant?.deleted === true;
-  const exchangeOpen = Boolean(conversationId) && !participantDeleted && searchParams.get("exchange") === "1";
+  const messagingUnavailable = participantDeleted || Boolean(chat.block);
+  const [safetyDialog, setSafetyDialog] = useState(null);
+  const [reportSelection, setReportSelection] = useState(null);
+  const exchangeOpen = Boolean(conversationId) && !messagingUnavailable && searchParams.get("exchange") === "1";
   const offer = participantDeleted ? null : chat.conversation?.offer;
   const offerAccepted = offer?.status === "ACCEPTED";
   const [pickupFormConversation, setPickupFormConversation] = useState(null);
@@ -253,7 +258,12 @@ export default function Messages() {
   }, [conversationId]);
 
   const query = search.trim().toLowerCase();
-  const conversations = chat.conversations.filter(
+  const visibleConversations = chat.conversations.map((item) => {
+    const blocked = item.id === conversationId ? chat.block
+      : findBlock(chat.blocking.blocks, conversationMember(item, []));
+    return blocked ? { ...item, unreadCount: 0, lastMessagePreview: "Messaging unavailable" } : item;
+  });
+  const conversations = visibleConversations.filter(
     (item) =>
       (!unreadOnly || item.unreadCount > 0) &&
       [item.participant.name, item.listing?.title, item.lastMessagePreview]
@@ -262,7 +272,7 @@ export default function Messages() {
         .toLowerCase()
         .includes(query),
   );
-  const unreadCount = chat.conversations.filter(
+  const unreadCount = visibleConversations.filter(
     (item) => item.unreadCount > 0,
   ).length;
   const item = chat.conversation?.listing;
@@ -326,7 +336,7 @@ export default function Messages() {
   }
 
   function openExchange() {
-    if (!conversationId || participantDeleted) return;
+    if (!conversationId || messagingUnavailable) return;
     const next = new URLSearchParams(searchParams);
     next.set("exchange", "1");
     setSearchParams(next);
@@ -422,7 +432,7 @@ export default function Messages() {
     }
   }
 
-  const pickupForm = !participantDeleted && pickupFormConversation === conversationId && conversationId && (
+  const pickupForm = !messagingUnavailable && pickupFormConversation === conversationId && conversationId && (
     <PickupForm key={conversationId} onClose={() => setPickupFormConversation(null)} onSubmit={submitPickup} />
   );
 
@@ -473,17 +483,17 @@ export default function Messages() {
           </div>
           <div className="messages-heading-actions">
             <span role="status">{chat.connection}</span>
-            <button type="button" disabled={!chat.conversation || participantDeleted} onClick={openExchange}>
+            <button type="button" disabled={!chat.conversation || messagingUnavailable} onClick={openExchange}>
               Your exchange
             </button>
             <button
               type="button"
               onClick={arrangePickup}
-              disabled={!chat.conversation || participantDeleted}
+              disabled={!chat.conversation || messagingUnavailable}
             >
               Propose pickup
             </button>
-            {offerAccepted && (
+            {offerAccepted && !messagingUnavailable && (
               <ExchangeFlow key={offer.id} inConversation offerId={offer.id} pickup={latestPickup}
                 itemTitle={item?.title || "Listing unavailable"} price={formattedAgreedPrice}
                 partner={chat.conversation.participant.name} onComplete={chat.refresh} />
@@ -618,6 +628,12 @@ export default function Messages() {
                               : "DormDrop community member"}
                           </p>
                         </div>
+                        {chat.member && (
+                          <button type="button" className="messages-safety-trigger" aria-label="Conversation options"
+                            onClick={() => setSafetyDialog({ id: conversationId, view: "options" })}>
+                            <Ellipsis size={20} aria-hidden="true" />
+                          </button>
+                        )}
                       </header>
                       <div className="messages-listing">
                         {item ? (
@@ -672,7 +688,16 @@ export default function Messages() {
                               <button type="button" onClick={() => void refreshPickups(conversationId)}>Try again</button>
                             </p>
                           )}
-                        {timeline.length === 0 && (
+                        {reportSelection === conversationId && (
+                          <p className="messages-state" role="status">
+                            {chat.messages.some((message) => message.senderId !== chat.conversation.currentUserId &&
+                              !reportedMessageIds.includes(message.id))
+                              ? "Choose Report next to the message you want to report."
+                              : "There are no messages available to report."}
+                            {" "}<button type="button" onClick={() => setReportSelection(null)}>Cancel</button>
+                          </p>
+                        )}
+                        {timeline.length === 0 && !messagingUnavailable && (
                           <p className="messages-state">
                             Say hello and ask about the item.
                           </p>
@@ -717,7 +742,7 @@ export default function Messages() {
                                   <PickupDetails
                                     proposal={proposal}
                                     purchaseBuyerId={offerAccepted ? offer.buyerId : undefined}
-                                    canRespond={!participantDeleted && typeof proposal.idSuggester === "string" && typeof chat.conversation.currentUserId === "string" && !outgoing}
+                                    canRespond={!messagingUnavailable && typeof proposal.idSuggester === "string" && typeof chat.conversation.currentUserId === "string" && !outgoing}
                                     onRespond={respondPickup}
                                     onExchange={openExchange}
                                   />
@@ -739,6 +764,7 @@ export default function Messages() {
                                   }
                                   participant={chat.conversation.participant}
                                   onOfferUpdated={chat.updateOffer}
+                                  readOnly={messagingUnavailable}
                                 />
                                 <Link
                                   to={`/offers/${encodeURIComponent(offer.id)}`}
@@ -796,13 +822,13 @@ export default function Messages() {
                                     Accepting an offer does not mark the item as
                                     sold.
                                   </p>
-                                  <button
+                                  {!messagingUnavailable && <button
                                     type="button"
                                     className="offer-accepted-card__button"
                                     onClick={arrangePickup}
                                   >
                                     Proposed pickup
-                                  </button>
+                                  </button>}
                                 </article>
                               </div>
                             ) : null;
@@ -831,6 +857,7 @@ export default function Messages() {
                                     type="button"
                                     className="messages-report-trigger"
                                     onClick={() => {
+                                      setReportSelection(null);
                                       setReportTarget(message);
                                       setReportReason("");
                                       setReportDetails("");
@@ -855,7 +882,14 @@ export default function Messages() {
                           New messages ↓
                         </button>
                       )}
-                      {participantDeleted ? (
+                      {chat.block ? (
+                        <div className="messages-block-notice">
+                          <p role="status">You blocked {chat.member.name}. Messaging is unavailable in this browser.</p>
+                          <button type="button" onClick={() => setSafetyDialog({ id: conversationId, view: "list" })}>
+                            Blocked users
+                          </button>
+                        </div>
+                      ) : participantDeleted ? (
                         <p className="messages-state">This account was deleted. You can still read past messages.</p>
                       ) : (
                         <form
@@ -909,6 +943,13 @@ export default function Messages() {
       {pickupForm}
       {reportedMessageIdsError && conversationId && (
         <p className="messages-error" role="status">{reportedMessageIdsError}</p>
+      )}
+      {safetyDialog?.id === conversationId && chat.member && (
+        <BlockingDialog key={conversationId} initialView={safetyDialog.view} member={chat.member}
+          block={chat.block} blocks={chat.blocking.blocks} available={chat.blocking.available}
+          onBlock={chat.blocking.block} onUnblock={chat.blocking.unblock}
+          onClose={() => setSafetyDialog(null)}
+          onReport={() => { setSafetyDialog(null); setReportSelection(conversationId); }} />
       )}
       {reportTarget && (
         <div className="messages-report-backdrop">

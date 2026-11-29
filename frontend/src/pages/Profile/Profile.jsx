@@ -12,6 +12,8 @@ import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import "./Profile.css";
 import useProfile from "../../hooks/useProfile";
+import BlockingDialog from "../../components/Blocking/BlockingDialog";
+import useBlockedUsers from "../../hooks/useBlockedUsers";
 import DeleteAccountDialog from "./DeleteAccountDialog";
 import { getStaffIdentity } from "../../auth/staffCapabilities";
 
@@ -187,6 +189,8 @@ function Profile({
   const [actionError, setActionError] = useState("");
   const [pending, setPending] = useState(false);
   const [visibilityDialog, setVisibilityDialog] = useState(null);
+  const blocking = useBlockedUsers();
+  const [blockedUsersOpen, setBlockedUsersOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -329,6 +333,7 @@ function Profile({
             <a href="#delete-account">Delete account</a>
             <a href="#my-listings">Active listings</a>
             <a href="#sold-listings">Sold listings</a>
+            <button type="button" onClick={() => setBlockedUsersOpen(true)}>Blocked users</button>
             <Link to="/my-reports">My reports</Link>
             {getStaffIdentity(user).canReview && (
               <Link to="/staff/reports">Review reports</Link>
@@ -555,6 +560,10 @@ function Profile({
       </main>
 
       <Footer />
+      {blockedUsersOpen && (
+        <BlockingDialog initialView="list" blocks={blocking.blocks} available={blocking.available}
+          onUnblock={blocking.unblock} onClose={() => setBlockedUsersOpen(false)} />
+      )}
       {deleteDialogOpen && (
         <DeleteAccountDialog
           onClose={() => setDeleteDialogOpen(false)}
