@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import * as api from '../api/messagingApi';
 import useMessageSocket from './useMessageSocket';
 
+const EMPTY_MESSAGES = [];
+
 export function uniqueMessages(messages) {
   return [...new Map(messages.map(message => [message.id, message])).values()]
     .sort((a, b) => new Date(a.sentAt) - new Date(b.sentAt));
@@ -96,10 +98,10 @@ export default function useMessaging(id) {
     if (id) void refreshThread();
   }, [id, refreshThread]);
 
-  const refresh = useCallback(() => { void refreshList(); void refreshThread(); }, [refreshList, refreshThread]);
+  const refresh = useCallback(() => Promise.all([refreshList(), refreshThread()]), [refreshList, refreshThread]);
   const connection = useMessageSocket(event => {
     void refreshList();
-    if (event.conversationId === selected.current) void refreshThread();
+    if (event.type === 'BLOCK_STATUS_CHANGED' || event.conversationId === selected.current) void refreshThread();
   }, refresh);
 
   useEffect(() => {
@@ -108,9 +110,11 @@ export default function useMessaging(id) {
     };
     window.addEventListener('dormdrop:notification-received', onOfferNotice);
     window.addEventListener('dormdrop:notifications-reconnected', refresh);
+    window.addEventListener('focus', refresh);
     return () => {
       window.removeEventListener('dormdrop:notification-received', onOfferNotice);
       window.removeEventListener('dormdrop:notifications-reconnected', refresh);
+      window.removeEventListener('focus', refresh);
     };
   }, [refresh]);
 
@@ -126,7 +130,9 @@ export default function useMessaging(id) {
     });
   }
 
-  const visibleThread = thread.id === id ? thread : { conversation: null, messages: [] };
+  const currentThread = thread.id === id ? thread : null;
+  const conversation = currentThread?.conversation;
+  const messages = currentThread?.messages ?? EMPTY_MESSAGES;
   // Effects run after the thread is committed to the page. Never mark a hidden page read.
   useEffect(() => {
     if (thread.id !== id || !id || !thread.conversation) return;
@@ -152,7 +158,7 @@ export default function useMessaging(id) {
 
   async function send() {
     const content = (drafts[id] || '').trim();
-    if (!content || content.length > 5000 || sendingRef.current || !id) return;
+    if (conversation?.messagingBlocked || !content || content.length > 5000 || sendingRef.current || !id) return;
     const current = id;
     const version = revision.current;
     sendingRef.current = true; setSending(true); setSendError('');
@@ -167,14 +173,24 @@ export default function useMessaging(id) {
       void refreshList();
     } catch (err) {
       if (!mounted.current) return;
+      if (err.response?.status === 403) await refresh();
       if (!err.response || err.response.status >= 500) {
         await refreshThread();
         if (version === revision.current) setSendError('Delivery is uncertain. History has been refreshed; check for your message before sending again.');
-      } else if (version === revision.current) setSendError('Message not sent. Your draft is still here. Please try again.');
+      } else if (version === revision.current) {
+        const { data, status } = err.response;
+        if (data?.code === 'MESSAGING_BLOCKED' || data?.code === 'MESSAGING_SUSPENDED') {
+          setSendError(data.message + ' Your draft is still here.');
+        } else if (status === 403) {
+          setSendError('You don’t have permission to send messages in this conversation. Your draft is still here.');
+        } else {
+          setSendError('Message not sent. Your draft is still here. Please try again.');
+        }
+      }
     } finally { sendingRef.current = false; if (mounted.current) setSending(false); }
   }
 
-  return { conversations, ...visibleThread, loading, listLoading, error, listError, sendError,
+  return { conversations, conversation, messages, loading, listLoading, error, listError, sendError,
     draft: drafts[id] || '', setDraft: value => setDrafts(previous => ({ ...previous, [id]: value })),
     sending, sentVersion, send, refresh, updateOffer, connection };
 }
