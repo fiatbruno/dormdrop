@@ -7,12 +7,11 @@ import { ImageOff, Share2, UserRound } from "lucide-react";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import { PhotoGallery } from "../../components/ListingPhotos";
-import ProductCard from "../../components/ProductCard/ProductCard";
+import SimilarListings from "./SimilarListings";
 import ReportListing from "../../components/ReportListing/ReportListing";
 import { getMyListingOffer, submitOffer } from "../../api/offersApi";
 import {
   getListingById,
-  getListings,
   getFavorites,
   addFavorite,
   removeFavorite,
@@ -115,7 +114,6 @@ function ItemDetailsContent({ id }) {
 
   const [listing, setListing] = useState(null);
   const [activePhoto, setActivePhoto] = useState(0);
-  const [related, setRelated] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -193,18 +191,6 @@ function ItemDetailsContent({ id }) {
 
   useEffect(() => {
     let cancelled = false;
-    getListings()
-      .then((items) => {
-        if (!cancelled) setRelated(items);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-
-  useEffect(() => {
-    let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset favorite actions while synchronizing with the backend.
     setFavoritesReady(false);
     setActionError("");
@@ -253,16 +239,6 @@ function ItemDetailsContent({ id }) {
       );
     }
   }
-  const recommendations = listing
-    ? related
-        .filter((item) => item.id !== id && item.status === "AVAILABLE")
-        .sort(
-          (a, b) =>
-            Number(b.category === listing.category) -
-            Number(a.category === listing.category),
-        )
-        .slice(0, 3)
-    : [];
   const date = listing?.listedOn ? new Date(listing.listedOn) : null;
   const posted =
     date && !Number.isNaN(date.getTime())
@@ -555,18 +531,8 @@ function ItemDetailsContent({ id }) {
                   </dl>
                 </section>
               </div>
-              {recommendations.length > 0 && (
-                <section
-                  className="item-related"
-                  aria-labelledby="item-related-title"
-                >
-                  <h2 id="item-related-title">More campus finds</h2>
-                  <div className="item-related-grid">
-                    {recommendations.map((item) => (
-                      <ProductCard key={item.id} product={item} />
-                    ))}
-                  </div>
-                </section>
+              {!listing.restricted && !listing.sellerHidden && (
+                <SimilarListings listingId={id} revision={attempt} />
               )}
             </>
           )
