@@ -34,6 +34,14 @@ export async function saveProfile(profile) {
   return status === 204 ? null : data;
 }
 
+export async function uploadProfilePicture(file) {
+  const body = new FormData();
+  body.append("file", file);
+  const { data } = await api.put(`${endpoints.profile}/profile-picture`, body);
+  if (!data?.profilePictureUrl) throw new Error("The server did not return a photo.");
+  return data.profilePictureUrl;
+}
+
 // Get the logged-in user's listings
 export async function getMyListings() {
   const { data } = await api.get(endpoints.myListings);

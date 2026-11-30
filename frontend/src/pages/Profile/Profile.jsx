@@ -1,5 +1,6 @@
 
 import ListingImage from "../../components/ListingImage";
+import ProfileAvatar from "../../components/ProfileAvatar/ProfileAvatar";
 import useAuth from "../../hooks/useAuth";
 import Button from "../../components/Button/Button";
 import { useEffect, useRef, useState } from "react";
@@ -174,6 +175,7 @@ function Profile({
   refreshing = false,
   error = "",
   onSaveProfile,
+  onChangePhoto,
   onMarkSold,
   onRelist,
   onResetPassword,
@@ -187,18 +189,20 @@ function Profile({
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [pending, setPending] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoInput = useRef(null);
   const [visibilityDialog, setVisibilityDialog] = useState(null);
   const [blockedUsersOpen, setBlockedUsersOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
+  const savedName = user?.name || "";
+  const savedBio = user?.aboutYou || "";
   useEffect(() => {
-    if (user) {
-      // Populate editable fields when server profile data changes.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setName(user.name || "");
-      setBio(user.about || "");
-    }
-  }, [user]);
+    // Synchronize the editor when the saved fields change.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setName(savedName);
+    setBio(savedBio);
+  }, [savedName, savedBio]);
 
   const activeListings = listings.filter(
     (item) =>
@@ -209,16 +213,6 @@ function Profile({
   const soldListings = listings.filter(
     (item) => item.status === "SOLD"
   );
-
-  const initials =
-    name
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase() || "?";
 
   function handleLogout() {
     logout();
@@ -237,7 +231,7 @@ function Profile({
     try {
       await onSaveProfile({
         name: name.trim(),
-        about: bio.trim(),
+        aboutYou: bio.trim(),
       });
 
       setMessage("Profile updated successfully!");
@@ -246,6 +240,38 @@ function Profile({
         "Unable to save profile. Please try again."
       );
     } finally {
+      setPending(false);
+    }
+  }
+
+  async function changePhoto(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !user || !onChangePhoto || pending) return;
+
+    setMessage("");
+    setActionError("");
+    if (!["image/jpeg", "image/png"].includes(file.type) || file.size === 0) {
+      setActionError("Choose a JPG or PNG image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setActionError("Choose a profile photo up to 5 MB.");
+      return;
+    }
+
+    setPending(true);
+    setUploadingPhoto(true);
+    try {
+      await onChangePhoto(file);
+      setMessage("Profile photo updated.");
+    } catch (error) {
+      const reason = error.response?.data?.message;
+      setActionError(error.response?.status === 413
+        ? "Choose a profile photo up to 5 MB."
+        : reason || "Unable to upload your photo. Please try again.");
+    } finally {
+      setUploadingPhoto(false);
       setPending(false);
     }
   }
@@ -318,7 +344,7 @@ function Profile({
         <Navbar showSearch={false} />
 
         <header className="profile-heading">
-          <h1>Profile</h1>
+          <h1>Profile &amp; settings</h1>
           <p>
             Your campus identity, listings, and account controls.
           </p>
@@ -380,9 +406,7 @@ function Profile({
                   className="profile-section"
                 >
                   <div className="profile-user">
-                    <div className="profile-avatar">
-                      {initials}
-                    </div>
+                    <ProfileAvatar name={name} photoUrl={user?.profilePictureUrl} className="profile-avatar" />
 
                     <div>
                       <h2>{name || "Your profile"}</h2>
@@ -397,6 +421,28 @@ function Profile({
                           : "Email not verified"}
                       </span>
                     </div>
+
+                    {user && onChangePhoto && (
+                      <div className="profile-photo-control">
+                        <input
+                          ref={photoInput}
+                          type="file"
+                          accept="image/jpeg,image/png"
+                          aria-label="Choose profile photo"
+                          hidden
+                          disabled={pending}
+                          onChange={changePhoto}
+                        />
+                        <Button
+                          type="button"
+                          className="profile-photo-button"
+                          disabled={pending}
+                          onClick={() => photoInput.current?.click()}
+                        >
+                          {uploadingPhoto ? "Uploading…" : "Change photo"}
+                        </Button>
+                      </div>
+                    )}
                   </div>
 
                   <form
@@ -415,7 +461,7 @@ function Profile({
                           onChange={(event) =>
                             setName(event.target.value)
                           }
-                          maxLength={100}
+                          maxLength={120}
                           required
                         />
                       </div>
@@ -460,7 +506,7 @@ function Profile({
                           onChange={(event) =>
                             setBio(event.target.value)
                           }
-                          maxLength={300}
+                          maxLength={500}
                           rows={2}
                           placeholder="Keeping good finds on campus."
                         />
@@ -474,7 +520,7 @@ function Profile({
                     <button
                       type="submit"
                       className="profile-save-button"
-                      disabled={!onSaveProfile || pending}
+                      disabled={!user || !onSaveProfile || pending}
                     >
                       {pending
                         ? "Please wait..."
