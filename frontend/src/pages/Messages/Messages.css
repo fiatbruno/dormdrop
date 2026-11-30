@@ -803,3 +803,37 @@
 .pickup-card__actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 .messages-page .pickup-card__actions button:first-child { background: #194278; border-color: #194278; color: white; }
 .pickup-card .pickup-card__error { color: #a32b2b; font-size: 13px; }
+
+.messages-safety-trigger,
+.messages-block-notice button {
+  flex-shrink: 0;
+  border: 1px solid #c7d2e1;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #fff;
+  color: #143e72;
+  cursor: pointer;
+}
+
+.messages-safety-trigger {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+}
+
+.messages-block-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid #dce4ed;
+  background: #eaf2f9;
+  color: #143e72;
+  font-size: 13px;
+}
+
+.messages-block-notice p {
+  margin: 0;
+}

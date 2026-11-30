@@ -27,7 +27,7 @@ export default function useMessageSocket(onEvent, onReconnect) {
         client.subscribe('/user/queue/messages', frame => {
           try {
             const event = JSON.parse(frame.body);
-            if (event.type === 'MESSAGE_CREATED') callbacks.current.onEvent(event);
+            if (event.type === 'MESSAGE_CREATED' || event.type === 'BLOCK_STATUS_CHANGED') callbacks.current.onEvent(event);
           } catch { /* Ignore malformed events; REST remains authoritative. */ }
         });
         callbacks.current.onReconnect();

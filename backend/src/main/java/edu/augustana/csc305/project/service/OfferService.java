@@ -45,18 +45,21 @@ public class OfferService {
     private final TransactionOperations transactions;
     private final OfferReceivedEventAppender notifications;
     private final OfferTransitionEventAppender transitions;
+    private final UserBlockService blocks;
 
     public OfferService(
             MongoTemplate mongo,
             UserRepository users,
             @Qualifier("reportTransactions") TransactionOperations transactions,
-            OfferTransitionEventAppender transitions
+            OfferTransitionEventAppender transitions,
+            UserBlockService blocks
     ) {
         this.mongo = mongo;
         this.users = users;
         this.transactions = transactions;
         this.notifications = new OfferReceivedEventAppender(mongo);
         this.transitions = transitions;
+        this.blocks = blocks;
     }
 
     public record Submission(OfferNegotiation offer, boolean created) {}
@@ -160,6 +163,8 @@ public class OfferService {
                     "You cannot offer on your own listing."
             );
         }
+
+        blocks.requireMessagingAllowed(buyer.getId(), listing.getOwnerId());
 
         if (listing.getStatus() != ListingStatus.AVAILABLE
                 || !"For sale".equalsIgnoreCase(listing.getListingType())
@@ -380,6 +385,8 @@ public class OfferService {
             );
         }
 
+        blocks.requireMessagingAllowed(offer.buyerId(), offer.sellerId());
+
         if (offer.version() != expectedVersion
                 || offer.status() != OfferNegotiation.Status.PENDING
                 || offer.version() == Long.MAX_VALUE) {
@@ -576,6 +583,8 @@ public class OfferService {
                     HttpStatus.FORBIDDEN, "Only participants may respond."
             );
         }
+
+        blocks.requireMessagingAllowed(offer.buyerId(), offer.sellerId());
 
         if (offer.version() != expectedVersion
                 || offer.status() != OfferNegotiation.Status.PENDING

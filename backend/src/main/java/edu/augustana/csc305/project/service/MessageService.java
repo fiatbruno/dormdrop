@@ -31,19 +31,22 @@ public class MessageService {
     private final ConversationRepository conversationRepository;
     private final ConversationService conversationService;
     private final UserRepository userRepository;
+    private final UserBlockService blocks;
 
     public MessageService(
             MessageRepository messageRepository,
             ConversationRepository conversationRepository,
             ConversationService conversationService,
             UserRepository userRepository,
-            SimpMessagingTemplate messagingTemplate
+            SimpMessagingTemplate messagingTemplate,
+            UserBlockService blocks
     ) {
         this.messageRepository = messageRepository;
         this.conversationRepository = conversationRepository;
         this.conversationService = conversationService;
         this.userRepository = userRepository;
         this.messagingTemplate = messagingTemplate;
+        this.blocks = blocks;
     }
 
     public Message sendMessage(
@@ -72,10 +75,12 @@ public class MessageService {
 
         User sender = getUserByEmail(userEmail);
         if (sender.getSuspendedUntil() != null && Instant.now().isBefore(sender.getSuspendedUntil())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Messaging is restricted during your account suspension.");
+            throw new MessagingSuspendedException();
         }
         User buyer = getParticipant(conversation.getBuyerId());
         User seller = getParticipant(conversation.getSellerId());
+
+        blocks.requireMessagingAllowed(buyer.getId(), seller.getId());
 
         Message message = new Message(
                 conversation.getId(),
@@ -99,6 +104,12 @@ public class MessageService {
         return savedMessage;
     }
 
+
+    public static class MessagingSuspendedException extends ResponseStatusException {
+        public MessagingSuspendedException() {
+            super(HttpStatus.FORBIDDEN, "Messaging is restricted during your account suspension.");
+        }
+    }
 
     public List<Message> getMessages(
             String conversationId,
