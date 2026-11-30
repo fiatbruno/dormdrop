@@ -175,6 +175,7 @@ class TransactionCompletionServiceTest {
         var review = new CompletedTransaction.SellerReview(5, "Easy pickup", now);
         seller.setEmailVerified(true);
         seller.setAboutYou("Selling campus finds.");
+        seller.setProfilePictureUrl("/api/v1/images/seller-photo.jpg");
         when(users.findById(seller.getId())).thenReturn(Optional.of(seller));
         var page = new TransactionCompletionService.SellerReviewsPage(List.of(review),
                 List.of(new TransactionCompletionService.SellerReviewSummary(42, 4.75)));
@@ -185,6 +186,7 @@ class TransactionCompletionServiceTest {
 
         assertEquals(seller.getName(), profile.sellerName());
         assertEquals("Selling campus finds.", profile.sellerBio());
+        assertEquals(seller.getProfilePictureUrl(), profile.profilePictureUrl());
         assertTrue(profile.sellerVerified());
         assertEquals(seller.getId().getDate().toInstant(), profile.memberSince());
         assertEquals(42, profile.reviewCount());

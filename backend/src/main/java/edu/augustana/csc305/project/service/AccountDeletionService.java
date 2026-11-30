@@ -18,17 +18,21 @@ public class AccountDeletionService {
     private final MongoTemplate mongo;
     private final TransactionOperations transactions;
     private final WebSocketSessions sockets;
+    private final ImageStorageService storage;
+
+    private record DeletedAccount(ObjectId id, String profilePictureUrl) {}
 
     public AccountDeletionService(MongoTemplate mongo,
                                   @Qualifier("reportTransactions") TransactionOperations transactions,
-                                  WebSocketSessions sockets) {
+                                  WebSocketSessions sockets, ImageStorageService storage) {
         this.mongo = mongo;
         this.transactions = transactions;
         this.sockets = sockets;
+        this.storage = storage;
     }
 
     public void delete(String email) {
-        ObjectId deleted = transactions.execute(status -> {
+        DeletedAccount deleted = transactions.execute(status -> {
             User user = mongo.findOne(Query.query(Criteria.where("email").is(email)), User.class);
             if (user == null) {
                 throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account not found.");
@@ -49,8 +53,9 @@ public class AccountDeletionService {
             mongo.remove(owned, SavedListing.class);
             mongo.remove(Query.query(Criteria.where("recipientId").is(id)), PrivateNotification.class);
             mongo.remove(Query.query(Criteria.where("_id").is(id)), User.class);
-            return id;
+            return new DeletedAccount(id, user.getProfilePictureUrl());
         });
-        sockets.disconnectUser(deleted);
+        if (deleted.profilePictureUrl() != null) storage.discardNewUpload(deleted.profilePictureUrl());
+        sockets.disconnectUser(deleted.id());
     }
 }

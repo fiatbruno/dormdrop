@@ -116,29 +116,9 @@ public class UserController {
                     .body("User account not found.");
         }
 
-        User user = optionalUser.get();
-
-        boolean updated =
-                userRepository.updateUserProfile(
-                        user.getId(),
-                        name,
-                        aboutYou
-                );
-
-        if (!updated) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body(
-                            "Could not update the profile."
-                    );
-        }
-
-        user.setName(name);
-        user.setAboutYou(aboutYou);
-
-        return ResponseEntity.ok(
-                toProfileResponse(user)
-        );
+        return userRepository.updateUserProfile(optionalUser.get().getId(), name, aboutYou)
+                .<ResponseEntity<?>>map(updated -> ResponseEntity.ok(toProfileResponse(updated)))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body("Could not update the profile."));
     }
 
     public record DeleteAccountRequest(String confirmation) {}
@@ -173,6 +153,7 @@ public class UserController {
                 user.getAboutYou() == null
                         ? ""
                         : user.getAboutYou(),
+                user.getProfilePictureUrl(),
                 user.getRole(),
                 PermissionPolicy.capabilities(user.getRole()).stream().sorted().toList()
         );

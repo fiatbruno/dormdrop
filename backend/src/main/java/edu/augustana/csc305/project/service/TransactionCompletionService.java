@@ -485,7 +485,8 @@ public class TransactionCompletionService {
         var reviews = result == null ? List.<CompletedTransaction.SellerReview>of() : result.reviews();
         Instant memberSince = id.getTimestamp() == 0 ? null : id.getDate().toInstant();
         return new SellerReviewsResponse(
-                seller.getName(), seller.getAboutYou(), seller.isEmailVerified(), memberSince,
+                seller.getName(), seller.getAboutYou(), seller.getProfilePictureUrl(),
+                seller.isEmailVerified(), memberSince,
                 summary.reviewCount(), summary.averageRating(), reviews,
                 skip + reviews.size() < summary.reviewCount());
     }

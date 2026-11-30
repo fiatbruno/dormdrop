@@ -35,6 +35,7 @@ public class User {
 
     // Profile and settings
     private String aboutYou;
+    private String profilePictureUrl;
     private Instant lastActiveAt;
     private Instant lastLoginAt;
     private Instant suspendedUntil;
@@ -167,6 +168,11 @@ public class User {
     public void setAboutYou(String aboutYou) {
         this.aboutYou = aboutYou;
     }
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public String getProfilePictureUrl() { return profilePictureUrl; }
+
+    public void setProfilePictureUrl(String profilePictureUrl) { this.profilePictureUrl = profilePictureUrl; }
 
     @com.fasterxml.jackson.annotation.JsonIgnore
     public Instant getLastActiveAt() { return lastActiveAt; }
