@@ -12,6 +12,7 @@ import edu.augustana.csc305.project.repository.UserRepository;
 
 import org.bson.types.ObjectId;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 
@@ -77,7 +79,7 @@ public class PickupProposalService {
     // Find a conversation and check user membership
     private Conversation getAuthorizedConversation(
             String conversationId,
-            String email
+            User user
     ) {
         ObjectId id = toObjectId(conversationId);
 
@@ -89,8 +91,6 @@ public class PickupProposalService {
                                         "Conversation not found."
                                 )
                         );
-
-        User user = getCurrentUser(email);
 
         ObjectId userId = user.getId();
 
@@ -110,94 +110,57 @@ public class PickupProposalService {
         return conversation;
     }
 
+    private void requireSchedulingAllowed(Conversation conversation, User user) {
+        if (user.isSuspendedAt(Instant.now())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Messaging is restricted during your account suspension.");
+        }
+        blocks.requireMessagingAllowed(conversation.getBuyerId(), conversation.getSellerId());
+    }
+
     // Create a new pickup proposal
     public PickupProposal createProposal(
             String conversationId,
             String email,
             PickupProposalRequest request
     ) {
-        Conversation conversation =
-                getAuthorizedConversation(conversationId, email);
-        blocks.requireMessagingAllowed(conversation.getBuyerId(), conversation.getSellerId());
-
-        if (request == null ||
-                request.meetingPlace() == null ||
-                request.meetingPlace().isBlank()) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Meeting place is required."
-            );
-        }
-
-        if (request.timePickup() == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Pickup time is required."
-            );
-        }
-
-        if (!request.timePickup().atZone(CAMPUS_TIME_ZONE)
-                .toInstant().isAfter(Instant.now())) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Pickup time must be in the future."
-            );
-        }
-
-        String meetingPlace = request.meetingPlace().trim();
-
-        if (meetingPlace.length() > 200) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Meeting place cannot exceed 200 characters."
-            );
-        }
-
-        String meetingNote =
-                request.note() == null
-                        ? ""
-                        : request.note().trim();
-
-        if (meetingNote.length() > 500) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Meeting note cannot exceed 500 characters."
-            );
-        }
-
         User user = getCurrentUser(email);
-        if (user.getSuspendedUntil() != null && Instant.now().isBefore(user.getSuspendedUntil())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Messaging is restricted during your account suspension.");
-        }
+        Conversation conversation = getAuthorizedConversation(conversationId, user);
+        requireSchedulingAllowed(conversation, user);
 
-        PickupProposal proposal = new PickupProposal(
-                conversation.getId(),
-                user.getId(),
-                meetingPlace,
-                request.timePickup(),
-                meetingNote
-        );
+        validateProposal(request);
+        PickupProposal proposal = new PickupProposal(conversation, user.getId(), request.meetingPlace(),
+                request.timePickup(), request.note());
 
         PickupProposal savedProposal =
                 pickupProposalRepository.save(proposal);
 
-        // Update the conversation's latest activity
-        Query query = Query.query(
-                Criteria.where("_id").is(conversation.getId())
-        );
-
-        Update update = new Update()
-                .set("lastMessageAt", Instant.now());
-
-        mongoTemplate.updateFirst(
-                query,
-                update,
-                Conversation.class
-        );
-
+        recordActivity(conversation.getId(), savedProposal.getTimeCreated());
         return savedProposal;
+    }
+
+    private void validateProposal(PickupProposalRequest request) {
+        if (request == null || request.meetingPlace() == null || request.meetingPlace().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Meeting place is required.");
+        }
+        if (request.meetingPlace().length() > 200 || request.note().length() > 500) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Meeting place must be at most 200 characters and note at most 500 characters.");
+        }
+        if (request.timePickup() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pickup time is required.");
+        }
+        if (CAMPUS_TIME_ZONE.getRules().getValidOffsets(request.timePickup()).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Choose a pickup time that exists in Central Time.");
+        }
+        if (!isFuturePickup(request.timePickup(), Instant.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pickup time must be in the future.");
+        }
+    }
+
+    private boolean isFuturePickup(LocalDateTime pickup, Instant now) {
+        return pickup != null && pickup.atZone(CAMPUS_TIME_ZONE).toInstant().isAfter(now);
     }
 
     // Retrieve all proposals for a conversation
@@ -205,8 +168,8 @@ public class PickupProposalService {
             String conversationId,
             String email
     ) {
-        Conversation conversation =
-                getAuthorizedConversation(conversationId, email);
+        User user = getCurrentUser(email);
+        Conversation conversation = getAuthorizedConversation(conversationId, user);
 
         return pickupProposalRepository
                 .findByConversationIdOrderByTimeCreatedAsc(
@@ -221,16 +184,16 @@ public class PickupProposalService {
             String email,
             PickupStatus decision
     ) {
-        Conversation conversation =
-                getAuthorizedConversation(conversationId, email);
-        blocks.requireMessagingAllowed(conversation.getBuyerId(), conversation.getSellerId());
+        User user = getCurrentUser(email);
+        Conversation conversation = getAuthorizedConversation(conversationId, user);
+        requireSchedulingAllowed(conversation, user);
 
         if (decision != PickupStatus.ACCEPTED &&
                 decision != PickupStatus.REJECTED) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Decision must be ACCEPTED or DECLINED."
+                    "Decision must be ACCEPTED or REJECTED."
             );
         }
 
@@ -254,14 +217,10 @@ public class PickupProposalService {
             );
         }
 
-        User user = getCurrentUser(email);
-
-        // A user cannot accept or decline their own proposal
-        if (user.getId().equals(proposal.getIdSuggester())) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "You cannot respond to your own proposal."
-            );
+        ObjectId suggester = user.getId().equals(conversation.getBuyerId())
+                ? conversation.getSellerId() : conversation.getBuyerId();
+        if (!suggester.equals(proposal.getIdSuggester())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the recipient can respond.");
         }
 
         if (proposal.getStatus() != PickupStatus.PENDING) {
@@ -271,26 +230,29 @@ public class PickupProposalService {
             );
         }
 
-        // Atomically update only a pending proposal
+        Instant now = Instant.now();
+        if (decision == PickupStatus.ACCEPTED && !isFuturePickup(proposal.getTimePickUp(), now)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This pickup time has already passed.");
+        }
+
+        // Atomically update only a pending proposal for this conversation and recipient.
         Query query = Query.query(
                 Criteria.where("_id").is(id)
                         .and("conversationId")
                         .is(conversation.getId())
-                        .and("status")
-                        .is(PickupStatus.PENDING)
+                        .and("idSuggester").is(suggester)
+                        .and("status").is(PickupStatus.PENDING)
         );
 
         Update update = new Update()
                 .set("status", decision)
-                .set("timeResponded", Instant.now());
+                .set("timeResponded", now);
 
         PickupProposal updatedProposal =
                 mongoTemplate.findAndModify(
                         query,
                         update,
-                        org.springframework.data.mongodb.core
-                                .FindAndModifyOptions.options()
-                                .returnNew(true),
+                        FindAndModifyOptions.options().returnNew(true),
                         PickupProposal.class
                 );
 
@@ -301,20 +263,12 @@ public class PickupProposalService {
             );
         }
 
-        // Update conversation activity
-        Query conversationQuery = Query.query(
-                Criteria.where("_id").is(conversation.getId())
-        );
-
-        Update conversationUpdate = new Update()
-                .set("lastMessageAt", Instant.now());
-
-        mongoTemplate.updateFirst(
-                conversationQuery,
-                conversationUpdate,
-                Conversation.class
-        );
-
+        recordActivity(conversation.getId(), now);
         return updatedProposal;
+    }
+
+    private void recordActivity(ObjectId conversationId, Instant activityAt) {
+        mongoTemplate.updateFirst(Query.query(Criteria.where("_id").is(conversationId)),
+                new Update().max("lastMessageAt", activityAt), Conversation.class);
     }
 }

@@ -9,13 +9,18 @@ import java.time.LocalDateTime;
 
 public record PickupProposalRequest(
 
-        @NotBlank
+        @NotBlank @Size(max = 200)
         String meetingPlace,
 
         @NotNull
         LocalDateTime timePickup,
 
-        @Size(max = 600)
+        @Size(max = 500)
         String note
 
-) {}
+) {
+    public PickupProposalRequest {
+        meetingPlace = meetingPlace == null ? null : meetingPlace.strip();
+        note = note == null ? "" : note.strip();
+    }
+}
