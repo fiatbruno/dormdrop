@@ -3,12 +3,15 @@ package edu.augustana.csc305.project.service;
 import com.mongodb.client.result.UpdateResult;
 import edu.augustana.csc305.project.dto.MessageReportActionDtos.SuspensionRequest;
 import edu.augustana.csc305.project.dto.ModerationDecisionDtos.Request;
+import edu.augustana.csc305.project.config.PublicUrls;
+import edu.augustana.csc305.project.controller.AuthController;
 import edu.augustana.csc305.project.model.*;
 import edu.augustana.csc305.project.repository.MessageReportActionRepository;
 import edu.augustana.csc305.project.repository.MessageReportRepository;
 import edu.augustana.csc305.project.repository.UserRepository;
 import edu.augustana.csc305.project.security.PermissionPolicy;
 import edu.augustana.csc305.project.security.StaffAccess;
+import edu.augustana.csc305.project.security.JwtService;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,7 +21,9 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.Instant;
 import java.util.List;
@@ -29,6 +34,8 @@ import static edu.augustana.csc305.project.model.ModerationTypes.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class IndependentListingHoldsTest {
     private final MongoTemplate mongo = mock(MongoTemplate.class);
@@ -210,6 +217,35 @@ class IndependentListingHoldsTest {
 
     private void suspend() {
         suspension.suspend(suspensionId.toHexString(), new SuspensionRequest(1, "Reason", "Notice"), auth);
+    }
+
+    @Test
+    void reportSuspensionBlocksLoginForTheSelectedDuration() throws Exception {
+        member.setEmailVerified(true);
+        when(users.findByEmail(member.getEmail())).thenReturn(Optional.of(member));
+        PasswordEncoder passwords = mock(PasswordEncoder.class);
+        when(passwords.matches("correct", "hash")).thenReturn(true);
+        JwtService jwt = mock(JwtService.class);
+        var controller = new AuthController(users, passwords, jwt, mock(AuthService.class), mock(PublicUrls.class));
+        var mvc = MockMvcBuilders.standaloneSetup(controller).build();
+
+        var receipt = suspension.suspend(suspensionId.toHexString(),
+                new SuspensionRequest(3, "Reason", "Notice"), auth);
+        assertEquals(receipt.expiresAt(), member.getSuspendedUntil());
+        mvc.perform(post("/auth/login").contentType("application/json")
+                        .content("{\"email\":\"member@example.com\",\"password\":\"correct\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_SUSPENDED"))
+                .andExpect(jsonPath("$.daysRemaining").value(3))
+                .andExpect(jsonPath("$.token").doesNotExist());
+        verify(jwt, never()).generateToken(any());
+
+        member.setSuspendedUntil(Instant.now().minusSeconds(1));
+        when(jwt.generateToken(member)).thenReturn("valid-token");
+        mvc.perform(post("/auth/login").contentType("application/json")
+                        .content("{\"email\":\"member@example.com\",\"password\":\"correct\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").value("valid-token"));
     }
 
     private void expire() {
