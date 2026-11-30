@@ -14,14 +14,17 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.aggregation.AggregationResults;
+import org.springframework.data.mongodb.core.aggregation.TypedAggregation;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
@@ -168,21 +171,56 @@ class TransactionCompletionServiceTest {
     }
 
     @Test
-    void aSellerProfileReadsReviewsBySellerAndPagesWithoutAnOffer() {
+    void aSellerProfilePagesReviewsAndReturnsTheSellerWideSummary() {
         var review = new CompletedTransaction.SellerReview(5, "Easy pickup", now);
-        var transaction = completedTransaction(review);
+        seller.setEmailVerified(true);
+        seller.setAboutYou("Selling campus finds.");
         when(users.findById(seller.getId())).thenReturn(Optional.of(seller));
-        when(mongo.find(any(Query.class), eq(CompletedTransaction.class)))
-                .thenReturn(Collections.nCopies(21, transaction));
+        var page = new TransactionCompletionService.SellerReviewsPage(List.of(review),
+                List.of(new TransactionCompletionService.SellerReviewSummary(42, 4.75)));
+        when(mongo.aggregate(any(TypedAggregation.class), eq(TransactionCompletionService.SellerReviewsPage.class)))
+                .thenReturn(new AggregationResults<>(List.of(page), new Document()));
 
         var profile = service.getSellerProfileReviews(seller.getId().toHexString(), 1);
 
         assertEquals(seller.getName(), profile.sellerName());
-        assertEquals(Collections.nCopies(20, review), profile.reviews());
+        assertEquals("Selling campus finds.", profile.sellerBio());
+        assertTrue(profile.sellerVerified());
+        assertEquals(seller.getId().getDate().toInstant(), profile.memberSince());
+        assertEquals(42, profile.reviewCount());
+        assertEquals(4.75, profile.averageRating());
+        assertEquals(List.of(review), profile.reviews());
         assertTrue(profile.hasMore());
-        verify(mongo).find(argThat(query -> query.getSkip() == 20 && query.getLimit() == 21
-                && seller.getId().equals(query.getQueryObject().get("sellerId"))
-                && query.getFieldsObject().containsKey("sellerReview")), eq(CompletedTransaction.class));
+        verify(mongo).aggregate(argThat(aggregation -> {
+            List<Document> pipeline = aggregation.toPipeline(Aggregation.DEFAULT_CONTEXT);
+            Document filter = pipeline.get(0).get("$match", Document.class);
+            assertEquals(seller.getId(), filter.get("sellerId"));
+            assertEquals(new Document("$exists", true), filter.get("sellerReview.submittedAt"));
+            Document facet = pipeline.get(2).get("$facet", Document.class);
+            List<Document> pageStages = facet.getList("reviews", Document.class);
+            assertEquals(20L, ((Number) pageStages.get(0).get("$skip")).longValue());
+            assertEquals(new Document("rating", "$sellerReview.rating")
+                    .append("comment", "$sellerReview.comment")
+                    .append("submittedAt", "$sellerReview.submittedAt")
+                    .append("_id", 0), pageStages.get(2).get("$project"));
+            assertTrue(facet.getList("summary", Document.class).get(0).containsKey("$group"));
+            return true;
+        }), eq(TransactionCompletionService.SellerReviewsPage.class));
+    }
+
+    @Test
+    void anUnreviewedSellerHasNoAverageAndAnEmptyReviewList() {
+        when(users.findById(seller.getId())).thenReturn(Optional.of(seller));
+        var empty = new TransactionCompletionService.SellerReviewsPage(List.of(), List.of());
+        when(mongo.aggregate(any(TypedAggregation.class), eq(TransactionCompletionService.SellerReviewsPage.class)))
+                .thenReturn(new AggregationResults<>(List.of(empty), new Document()));
+
+        var profile = service.getSellerProfileReviews(seller.getId().toHexString(), 0);
+
+        assertEquals(0, profile.reviewCount());
+        assertNull(profile.averageRating());
+        assertTrue(profile.reviews().isEmpty());
+        assertFalse(profile.hasMore());
     }
 
     private CompletedTransaction completedTransaction(CompletedTransaction.SellerReview review) {

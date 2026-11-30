@@ -26,6 +26,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -44,6 +45,8 @@ public class TransactionCompletionService {
 
     private static final int MAX_ATTEMPTS = 8;
     private static final int REVIEWS_PAGE_SIZE = 20;
+    private static final Sort SELLER_REVIEW_ORDER = Sort.by(
+            Sort.Order.desc("sellerReview.submittedAt"), Sort.Order.desc("_id"));
 
     private final MongoTemplate mongo;
     private final UserRepository users;
@@ -457,25 +460,42 @@ public class TransactionCompletionService {
         ObjectId id = new ObjectId(sellerId);
         User seller = users.findById(id)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Seller not found."));
-        List<CompletedTransaction.SellerReview> reviews =
-                findSellerReviews(id, (long) page * REVIEWS_PAGE_SIZE, REVIEWS_PAGE_SIZE + 1);
-        boolean hasMore = reviews.size() > REVIEWS_PAGE_SIZE;
+        long skip = (long) page * REVIEWS_PAGE_SIZE;
+        var aggregation = Aggregation.newAggregation(
+                CompletedTransaction.class,
+                Aggregation.match(sellerReviewCriteria(id)),
+                Aggregation.sort(SELLER_REVIEW_ORDER),
+                Aggregation.facet(
+                        Aggregation.skip(skip),
+                        Aggregation.limit(REVIEWS_PAGE_SIZE),
+                        Aggregation.project()
+                                .and("sellerReview.rating").as("rating")
+                                .and("sellerReview.comment").as("comment")
+                                .and("sellerReview.submittedAt").as("submittedAt")
+                                .andExclude("_id")
+                ).as("reviews").and(
+                        Aggregation.group().count().as("reviewCount")
+                                .avg("sellerReview.rating").as("averageRating")
+                ).as("summary")
+        );
+        var result = mongo.aggregate(aggregation, SellerReviewsPage.class).getUniqueMappedResult();
+        var summary = result == null || result.summary().isEmpty()
+                ? new SellerReviewSummary(0, null)
+                : result.summary().get(0);
+        var reviews = result == null ? List.<CompletedTransaction.SellerReview>of() : result.reviews();
+        Instant memberSince = id.getTimestamp() == 0 ? null : id.getDate().toInstant();
         return new SellerReviewsResponse(
-                seller.getName(), hasMore ? reviews.subList(0, REVIEWS_PAGE_SIZE) : reviews, hasMore);
+                seller.getName(), seller.getAboutYou(), seller.isEmailVerified(), memberSince,
+                summary.reviewCount(), summary.averageRating(), reviews,
+                skip + reviews.size() < summary.reviewCount());
     }
 
+    record SellerReviewsPage(List<CompletedTransaction.SellerReview> reviews, List<SellerReviewSummary> summary) {}
+
+    record SellerReviewSummary(long reviewCount, Double averageRating) {}
+
     private List<CompletedTransaction.SellerReview> findSellerReviews(ObjectId sellerId, long skip, int limit) {
-        Query query = Query.query(
-                Criteria.where("sellerId")
-                        .is(sellerId)
-                        .and("sellerReview.submittedAt")
-                        .exists(true)
-        ).with(
-                Sort.by(
-                        Sort.Order.desc("sellerReview.submittedAt"),
-                        Sort.Order.desc("_id")
-                )
-        ).skip(skip).limit(limit);
+        Query query = Query.query(sellerReviewCriteria(sellerId)).with(SELLER_REVIEW_ORDER).skip(skip).limit(limit);
         query.fields().include("sellerReview");
 
         return mongo.find(
@@ -484,6 +504,10 @@ public class TransactionCompletionService {
                 ).stream()
                 .map(CompletedTransaction::getSellerReview)
                 .toList();
+    }
+
+    private Criteria sellerReviewCriteria(ObjectId sellerId) {
+        return Criteria.where("sellerId").is(sellerId).and("sellerReview.submittedAt").exists(true);
     }
 
     private User currentUser(Authentication authentication) {

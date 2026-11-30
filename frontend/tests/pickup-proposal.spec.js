@@ -240,7 +240,9 @@ test("shows buyer-only receipt confirmation directly in Messages after pickup", 
     return route.fulfill({ json: completed });
   });
   await page.route("**/api/v1/users/seller/seller-reviews?*", route =>
-    route.fulfill({ json: { sellerName: "Alex", reviews: [completed.sellerReview], hasMore: false } }));
+    route.fulfill({ json: {
+      sellerName: "Alex", averageRating: 5, reviewCount: 1, reviews: [completed.sellerReview], hasMore: false,
+    } }));
 
   await page.goto("/messages/c1");
   await page.getByRole("button", { name: "Propose pickup", exact: true }).click();
@@ -323,7 +325,7 @@ test("shows buyer-only receipt confirmation directly in Messages after pickup", 
   await submitted.getByRole("link", { name: "View seller reviews" }).click();
   await expect(page).toHaveURL(/\/sellers\/seller$/);
   await expect(page.getByRole("heading", { name: "Alex" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Seller reviews" })).toContainText("Easy pickup");
+  await expect(page.getByRole("region", { name: "Reviews from buyers" })).toContainText("Easy pickup");
   await page.goto("/messages/c1");
   await expect(page.getByText("Completed", { exact: true })).toBeVisible();
   await expect(receiptButton).toHaveCount(0);

@@ -116,6 +116,11 @@ test("a prospective buyer can read seller reviews from a listing", async ({ page
     const firstPage = new URL(route.request().url()).searchParams.get("page") === "0";
     return route.fulfill({ json: {
       sellerName: "Alex Morgan",
+      sellerBio: "Keeping good finds on campus.",
+      sellerVerified: true,
+      memberSince: "2026-09-15T16:00:00Z",
+      averageRating: 4.857,
+      reviewCount: 21,
       reviews: [{
         rating: firstPage ? 5 : 4,
         comment: firstPage ? "Exactly as described" : "",
@@ -124,17 +129,69 @@ test("a prospective buyer can read seller reviews from a listing", async ({ page
       hasMore: firstPage,
     } });
   });
+  await page.route("**/api/v1/conversations", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    expect(route.request().postDataJSON()).toEqual({ listingId: "shared-listing" });
+    return route.fulfill({ json: { id: "seller-conversation" } });
+  });
 
   await page.goto("/items/shared-listing");
   await page.getByRole("link", { name: "View seller reviews" }).click();
   await expect(page.getByRole("heading", { name: "Alex Morgan" })).toBeVisible();
-  const reviews = page.getByRole("region", { name: "Seller reviews" });
+  await expect(page.getByText("Verified campus seller · Member since September 2026")).toBeVisible();
+  const seller = page.getByRole("complementary", { name: "About the seller" });
+  await expect(seller).toContainText("Keeping good finds on campus.");
+  await expect(seller).toContainText("Based on 21 reviews");
+  const reviews = page.getByRole("region", { name: "Reviews from buyers" });
+  await expect(reviews).toContainText("4.9 out of 5 · 21 reviews");
   await expect(reviews).toContainText("5 out of 5 stars");
   await expect(reviews).toContainText("Exactly as described");
+  await expect(reviews.locator("time")).toHaveAttribute("datetime", "2025-11-12T21:00:00Z");
+
+  const reviewCard = await reviews.boundingBox();
+  const sellerCard = await seller.boundingBox();
+  const viewportWidth = await page.evaluate(() => globalThis.innerWidth);
+  if (viewportWidth <= 700) {
+    expect(reviewCard.y).toBeGreaterThanOrEqual(sellerCard.y + sellerCard.height);
+    expect(reviewCard.x + reviewCard.width).toBeLessThan(viewportWidth);
+  } else {
+    expect(reviewCard.x).toBeGreaterThanOrEqual(sellerCard.x + sellerCard.width);
+  }
 
   await reviews.getByRole("link", { name: "Next reviews" }).click();
   await expect(reviews).toContainText("4 out of 5 stars");
+  await expect(reviews).toContainText("4.9 out of 5 · 21 reviews");
   await expect(reviews).not.toContainText("Exactly as described");
   await reviews.getByRole("link", { name: "Previous reviews" }).click();
   await expect(reviews).toContainText("Exactly as described");
+  await seller.getByRole("button", { name: "Message seller" }).click();
+  await expect(page).toHaveURL(/\/messages\/seller-conversation$/);
+});
+
+test("seller reviews show loading, failed retrieval, and an empty result on retry", async ({ page }) => {
+  await mockListingPage(page);
+  let releaseFailure = () => {};
+  const pending = new Promise((resolve) => { releaseFailure = () => resolve(undefined); });
+  let shouldFail = true;
+  await page.route("**/api/v1/users/seller-1/seller-reviews?*", async (route) => {
+    if (shouldFail) {
+      await pending;
+      await route.fulfill({ status: 503, json: {} });
+      return;
+    }
+    await route.fulfill({ json: {
+      sellerName: "Alex Morgan", averageRating: null, reviewCount: 0, reviews: [], hasMore: false,
+    } });
+  });
+
+  await page.goto("/sellers/seller-1");
+  const reviews = page.getByRole("region", { name: "Reviews from buyers" });
+  await expect(reviews.getByRole("status")).toHaveText("Loading seller reviews…");
+  releaseFailure();
+  await expect(reviews.getByRole("alert")).toContainText("Could not load seller reviews");
+  shouldFail = false;
+  await reviews.getByRole("button", { name: "Try again" }).click();
+  await expect(reviews).toContainText("0 reviews");
+  await expect(reviews).toContainText("No buyer reviews yet.");
+  await expect(reviews.getByRole("link", { name: "Next reviews" })).toHaveCount(0);
 });

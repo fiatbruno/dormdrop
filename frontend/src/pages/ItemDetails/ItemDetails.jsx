@@ -512,7 +512,14 @@ function ItemDetailsContent({ id }) {
                     </div>
                     <p>Ask about the item or arrange a pickup in messages.</p>
                     {listingOwnerId && (
-                      <Link className="item-seller-reviews" to={"/sellers/" + encodeURIComponent(listingOwnerId)}>
+                      <Link
+                        className="item-seller-reviews"
+                        to={"/sellers/" + encodeURIComponent(listingOwnerId)}
+                        state={canActAsBuyer && listing.status === "AVAILABLE" ? {
+                          sellerId: listingOwnerId,
+                          listingId: id,
+                        } : undefined}
+                      >
                         View seller reviews
                       </Link>
                     )}
