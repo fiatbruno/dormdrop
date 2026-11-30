@@ -225,7 +225,8 @@ function OfferDetailsContent({ offerId }) {
             />
             {offer.status === "ACCEPTED" && (
               <ExchangeFlow key={offer.id} offerId={offer.id} itemTitle={listing?.title || "Listing unavailable"}
-                price={priceFormatter.format(offer.agreedAmount ?? offer.amount)} onComplete={handleOfferUpdated} />
+                price={priceFormatter.format(offer.agreedAmount ?? offer.amount)} partner={listing?.sellerName}
+                onComplete={handleOfferUpdated} />
             )}
           </>
         ) : null}

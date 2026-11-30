@@ -2,6 +2,7 @@
 package edu.augustana.csc305.project.service;
 
 import com.mongodb.MongoException;
+import edu.augustana.csc305.project.dto.SellerReviewsResponse;
 import edu.augustana.csc305.project.model.CompletedTransaction;
 import edu.augustana.csc305.project.model.Conversation;
 import edu.augustana.csc305.project.model.Listing;
@@ -25,6 +26,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -42,6 +44,9 @@ public class TransactionCompletionService {
             ZoneId.of("America/Chicago");
 
     private static final int MAX_ATTEMPTS = 8;
+    private static final int REVIEWS_PAGE_SIZE = 20;
+    private static final Sort SELLER_REVIEW_ORDER = Sort.by(
+            Sort.Order.desc("sellerReview.submittedAt"), Sort.Order.desc("_id"));
 
     private final MongoTemplate mongo;
     private final UserRepository users;
@@ -314,7 +319,10 @@ public class TransactionCompletionService {
         User user = currentUser(authentication);
         ObjectId id = parseId(offerId);
         requireOfferParticipant(id, user);
+        return requireCompletedTransaction(id);
+    }
 
+    private CompletedTransaction requireCompletedTransaction(ObjectId id) {
         CompletedTransaction completed = findByOffer(id);
         if (completed == null) {
             throw error(HttpStatus.NOT_FOUND, "Transaction has not been completed.");
@@ -363,17 +371,15 @@ public class TransactionCompletionService {
             int rating,
             String comment
     ) {
-        CompletedTransaction transaction =
-                getCompletedTransaction(offerId, authentication);
-
-        if (!transaction.getBuyerId().equals(
-                currentUser(authentication).getId()
-        )) {
+        User user = currentUser(authentication);
+        OfferNegotiation offer = requireOfferParticipant(parseId(offerId), user);
+        if (!offer.buyerId().equals(user.getId())) {
             throw error(
                     HttpStatus.FORBIDDEN,
                     "Only the buyer can review the seller."
             );
         }
+        CompletedTransaction transaction = requireCompletedTransaction(offer.id());
 
         if (rating < 1 || rating > 5) {
             throw error(
@@ -440,18 +446,57 @@ public class TransactionCompletionService {
     ) {
         CompletedTransaction transaction =
                 getCompletedTransaction(offerId, authentication);
+        return findSellerReviews(transaction.getSellerId(), 0, 50);
+    }
 
-        Query query = Query.query(
-                Criteria.where("sellerId")
-                        .is(transaction.getSellerId())
-                        .and("sellerReview")
-                        .ne(null)
-        ).with(
-                Sort.by(
-                        Sort.Order.desc("sellerReview.submittedAt"),
-                        Sort.Order.desc("_id")
-                )
-        ).limit(50);
+    public SellerReviewsResponse getSellerProfileReviews(String sellerId, int page) {
+        if (sellerId == null || !ObjectId.isValid(sellerId)) {
+            throw error(HttpStatus.BAD_REQUEST, "Invalid seller ID.");
+        }
+        if (page < 0) {
+            throw error(HttpStatus.BAD_REQUEST, "Review page must not be negative.");
+        }
+
+        ObjectId id = new ObjectId(sellerId);
+        User seller = users.findById(id)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Seller not found."));
+        long skip = (long) page * REVIEWS_PAGE_SIZE;
+        var aggregation = Aggregation.newAggregation(
+                CompletedTransaction.class,
+                Aggregation.match(sellerReviewCriteria(id)),
+                Aggregation.sort(SELLER_REVIEW_ORDER),
+                Aggregation.facet(
+                        Aggregation.skip(skip),
+                        Aggregation.limit(REVIEWS_PAGE_SIZE),
+                        Aggregation.project()
+                                .and("sellerReview.rating").as("rating")
+                                .and("sellerReview.comment").as("comment")
+                                .and("sellerReview.submittedAt").as("submittedAt")
+                                .andExclude("_id")
+                ).as("reviews").and(
+                        Aggregation.group().count().as("reviewCount")
+                                .avg("sellerReview.rating").as("averageRating")
+                ).as("summary")
+        );
+        var result = mongo.aggregate(aggregation, SellerReviewsPage.class).getUniqueMappedResult();
+        var summary = result == null || result.summary().isEmpty()
+                ? new SellerReviewSummary(0, null)
+                : result.summary().get(0);
+        var reviews = result == null ? List.<CompletedTransaction.SellerReview>of() : result.reviews();
+        Instant memberSince = id.getTimestamp() == 0 ? null : id.getDate().toInstant();
+        return new SellerReviewsResponse(
+                seller.getName(), seller.getAboutYou(), seller.isEmailVerified(), memberSince,
+                summary.reviewCount(), summary.averageRating(), reviews,
+                skip + reviews.size() < summary.reviewCount());
+    }
+
+    record SellerReviewsPage(List<CompletedTransaction.SellerReview> reviews, List<SellerReviewSummary> summary) {}
+
+    record SellerReviewSummary(long reviewCount, Double averageRating) {}
+
+    private List<CompletedTransaction.SellerReview> findSellerReviews(ObjectId sellerId, long skip, int limit) {
+        Query query = Query.query(sellerReviewCriteria(sellerId)).with(SELLER_REVIEW_ORDER).skip(skip).limit(limit);
+        query.fields().include("sellerReview");
 
         return mongo.find(
                         query,
@@ -459,6 +504,10 @@ public class TransactionCompletionService {
                 ).stream()
                 .map(CompletedTransaction::getSellerReview)
                 .toList();
+    }
+
+    private Criteria sellerReviewCriteria(ObjectId sellerId) {
+        return Criteria.where("sellerId").is(sellerId).and("sellerReview.submittedAt").exists(true);
     }
 
     private User currentUser(Authentication authentication) {
