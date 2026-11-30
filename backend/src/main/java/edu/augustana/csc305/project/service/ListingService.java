@@ -3,6 +3,7 @@ package edu.augustana.csc305.project.service;
 
 import edu.augustana.csc305.project.dto.CreateListingRequest;
 import edu.augustana.csc305.project.dto.ListingDetailsResponse;
+import edu.augustana.csc305.project.dto.SimilarListingResponse;
 import edu.augustana.csc305.project.model.Listing;
 import edu.augustana.csc305.project.model.ListingStatus;
 import edu.augustana.csc305.project.model.User;
@@ -28,6 +29,8 @@ import java.util.regex.Pattern;
 
 @Service
 public class ListingService {
+
+    private static final int SIMILAR_LISTING_LIMIT = 3;
 
     private final ListingRepository repository;
     private final UserRepository userRepository;
@@ -136,6 +139,26 @@ public class ListingService {
         );
 
         return mongoTemplate.find(query, Listing.class);
+    }
+
+    public List<SimilarListingResponse> getSimilarListings(ObjectId id, String email) {
+        visibility.requireActiveMarketplaceAccess(email == null ? null : currentUser(email));
+        Listing source = repository.findById(id).orElse(null);
+        visibility.requireVisible(source);
+        String category = source.getCategory();
+        if (category == null || category.isBlank()) return List.of();
+
+        Criteria available = new Criteria().orOperator(
+                Criteria.where("status").is(ListingStatus.AVAILABLE),
+                Criteria.where("status").exists(false)
+        );
+        Query query = Query.query(new Criteria().andOperator(
+                Criteria.where("_id").ne(id),
+                Criteria.where("category").regex("^" + Pattern.quote(category.strip()) + "$", "i"),
+                available,
+                visibility.visibleCriteria()
+        )).with(Sort.by(Sort.Direction.DESC, "listedOn", "_id")).limit(SIMILAR_LISTING_LIMIT);
+        return mongoTemplate.find(query, Listing.class).stream().map(SimilarListingResponse::from).toList();
     }
 
     private User currentUser(String email) {

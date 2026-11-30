@@ -41,6 +41,12 @@ export async function getListings({ query = "", signal } = {}) {
   return listings.map(normalizeListing);
 }
 
+export async function getSimilarListings(id, signal) {
+  const { data } = await api.get(`/home/${encodeURIComponent(id)}/similar`, { signal });
+  if (!Array.isArray(data)) throw new Error("Invalid similar listings response.");
+  return data.map(normalizeListing);
+}
+
 export async function getFavorites() {
   const { data } = await api.get("/favorites");
   return data;
