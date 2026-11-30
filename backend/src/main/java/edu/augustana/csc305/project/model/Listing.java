@@ -14,6 +14,7 @@ import edu.augustana.csc305.project.model.ModerationTypes.Visibility;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Document(collection = "listings")
 public class Listing {
@@ -32,6 +33,7 @@ public class Listing {
     private String pickupArea;
     private String listingType = "For sale";
     private String imageUrl;
+    private List<String> imageUrls;
     private boolean sellerHidden;
     private Visibility moderationVisibility = Visibility.VISIBLE;
     private ObjectId temporaryHideCaseId;
@@ -46,6 +48,7 @@ public class Listing {
     private ListingStatus status = ListingStatus.AVAILABLE;
 
     private ObjectId ownerId;
+    private ObjectId reservedOfferId;
 
     public Listing() {}
 
@@ -119,16 +122,31 @@ public class Listing {
         this.listingType = listingType;
     }
 
-    public boolean isSellerHidden() { return sellerHidden; }
+    public boolean isSellerHidden() {
+        return sellerHidden;
+    }
 
-    public void setSellerHidden(boolean sellerHidden) { this.sellerHidden = sellerHidden; }
+    public void setSellerHidden(boolean sellerHidden) {
+        this.sellerHidden = sellerHidden;
+    }
 
     public String getImageUrl() {
-        return imageUrl;
+        return getImageUrls().isEmpty() ? null : getImageUrls().get(0);
     }
 
     public void setImageUrl(String imageUrl) {
-        this.imageUrl = imageUrl;
+        setImageUrls(imageUrl == null || imageUrl.isBlank() ? List.of() : List.of(imageUrl));
+    }
+
+    public List<String> getImageUrls() {
+        if (imageUrls != null) return List.copyOf(imageUrls);
+        // Older documents only have imageUrl; no migration is needed.
+        return imageUrl == null || imageUrl.isBlank() ? List.of() : List.of(imageUrl);
+    }
+
+    public void setImageUrls(List<String> imageUrls) {
+        this.imageUrls = List.copyOf(imageUrls);
+        this.imageUrl = imageUrls.isEmpty() ? null : imageUrls.get(0);
     }
 
     public LocalDateTime getListedOn() {
@@ -142,6 +160,7 @@ public class Listing {
     public ListingStatus getStatus() {
         return status;
     }
+
     public Visibility getModerationVisibility() {
         return moderationVisibility == null
                 ? Visibility.VISIBLE
@@ -162,11 +181,22 @@ public class Listing {
     }
 
     @JsonIgnore
-    public ObjectId getTemporaryHideCaseId() { return temporaryHideCaseId; }
-    public void setTemporaryHideCaseId(ObjectId caseId) { temporaryHideCaseId = caseId; }
+    public ObjectId getTemporaryHideCaseId() {
+        return temporaryHideCaseId;
+    }
+
+    public void setTemporaryHideCaseId(ObjectId caseId) {
+        temporaryHideCaseId = caseId;
+    }
+
     @JsonIgnore
-    public ObjectId getAccountSuspensionId() { return accountSuspensionId; }
-    public void setAccountSuspensionId(ObjectId accountSuspensionId) { this.accountSuspensionId = accountSuspensionId; }
+    public ObjectId getAccountSuspensionId() {
+        return accountSuspensionId;
+    }
+
+    public void setAccountSuspensionId(ObjectId accountSuspensionId) {
+        this.accountSuspensionId = accountSuspensionId;
+    }
 
     public void setStatus(ListingStatus status) {
         this.status = status;
@@ -174,6 +204,15 @@ public class Listing {
 
     public ObjectId getOwnerId() {
         return ownerId;
+    }
+
+    @JsonIgnore
+    public ObjectId getReservedOfferId() {
+        return reservedOfferId;
+    }
+
+    public void setReservedOfferId(ObjectId reservedOfferId) {
+        this.reservedOfferId = reservedOfferId;
     }
 
     public void setOwnerId(ObjectId ownerId) {

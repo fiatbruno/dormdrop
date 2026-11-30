@@ -6,6 +6,7 @@ import edu.augustana.csc305.project.dto.UpdateProfileRequest;
 import edu.augustana.csc305.project.model.User;
 import edu.augustana.csc305.project.repository.UserRepository;
 import edu.augustana.csc305.project.security.PermissionPolicy;
+import edu.augustana.csc305.project.service.AccountDeletionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -18,11 +19,13 @@ import java.util.Optional;
 public class UserController {
 
     private final UserRepository userRepository;
+    private final AccountDeletionService accountDeletion;
 
     public UserController(
-            UserRepository userRepository
+            UserRepository userRepository, AccountDeletionService accountDeletion
     ) {
         this.userRepository = userRepository;
+        this.accountDeletion = accountDeletion;
     }
 
     @GetMapping("/me")
@@ -113,29 +116,29 @@ public class UserController {
                     .body("User account not found.");
         }
 
-        User user = optionalUser.get();
+        return userRepository.updateUserProfile(optionalUser.get().getId(), name, aboutYou)
+                .<ResponseEntity<?>>map(updated -> ResponseEntity.ok(toProfileResponse(updated)))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body("Could not update the profile."));
+    }
 
-        boolean updated =
-                userRepository.updateUserProfile(
-                        user.getId(),
-                        name,
-                        aboutYou
-                );
+    public record DeleteAccountRequest(String confirmation) {}
 
-        if (!updated) {
-            return ResponseEntity
-                    .status(HttpStatus.NOT_FOUND)
-                    .body(
-                            "Could not update the profile."
-                    );
+    @DeleteMapping("/me")
+    public ResponseEntity<?> deleteMyAccount(@RequestBody DeleteAccountRequest request,
+                                              Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-
-        user.setName(name);
-        user.setAboutYou(aboutYou);
-
-        return ResponseEntity.ok(
-                toProfileResponse(user)
-        );
+        if (request == null || !"DELETE".equals(request.confirmation())) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", "Type DELETE to confirm."));
+        }
+        try {
+            accountDeletion.delete(authentication.getName());
+            return ResponseEntity.noContent().build();
+        } catch (org.springframework.web.server.ResponseStatusException error) {
+            return ResponseEntity.status(error.getStatusCode())
+                    .body(java.util.Map.of("message", error.getReason()));
+        }
     }
 
     private ProfileResponse toProfileResponse(
@@ -150,6 +153,7 @@ public class UserController {
                 user.getAboutYou() == null
                         ? ""
                         : user.getAboutYou(),
+                user.getProfilePictureUrl(),
                 user.getRole(),
                 PermissionPolicy.capabilities(user.getRole()).stream().sorted().toList()
         );

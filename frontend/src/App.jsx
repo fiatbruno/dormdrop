@@ -21,6 +21,7 @@ import Messages from "./pages/Messages/Messages";
 import Home from "./pages/Home/Home";
 import SavedItem from "./pages/SavedItems/SavedItem";
 import Profile from "./pages/Profile/Profile";
+import SellerProfile from "./pages/SellerProfile/SellerProfile";
 import EditListing from "./pages/EditListing/EditListing";
 import OfferDetails from "./pages/OfferDetails/OfferDetails";
 import Notifications from "./pages/Notifications/Notifications";
@@ -112,6 +113,10 @@ const router = createBrowserRouter([
   {
     path: "/profile",
     element: protectedPage(<Profile />),
+  },
+  {
+    path: "/sellers/:sellerId",
+    element: protectedPage(<SellerProfile />),
   },
   {
     path: "/edit-listing/:id",

@@ -6,13 +6,12 @@ import { Link, useParams, useNavigate } from "react-router-dom";
 import { ImageOff, Share2, UserRound } from "lucide-react";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
-import ListingImage from "../../components/ListingImage";
-import ProductCard from "../../components/ProductCard/ProductCard";
+import { PhotoGallery } from "../../components/ListingPhotos";
+import SimilarListings from "./SimilarListings";
 import ReportListing from "../../components/ReportListing/ReportListing";
 import { getMyListingOffer, submitOffer } from "../../api/offersApi";
 import {
   getListingById,
-  getListings,
   getFavorites,
   addFavorite,
   removeFavorite,
@@ -58,7 +57,9 @@ function ItemDetailsContent({ id }) {
       navigate(`/messages/${conversation.id}`);
     } catch (err) {
       setActionError(
-        err.response?.status === 409
+        err.response?.data?.code === "MESSAGING_BLOCKED"
+          ? err.response.data.message
+          : err.response?.status === 409
           ? "This listing has no seller to contact."
           : "Could not start the conversation. Please try again.",
       );
@@ -112,7 +113,7 @@ function ItemDetailsContent({ id }) {
   }
 
   const [listing, setListing] = useState(null);
-  const [related, setRelated] = useState([]);
+  const [activePhoto, setActivePhoto] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -190,18 +191,6 @@ function ItemDetailsContent({ id }) {
 
   useEffect(() => {
     let cancelled = false;
-    getListings()
-      .then((items) => {
-        if (!cancelled) setRelated(items);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-
-  useEffect(() => {
-    let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset favorite actions while synchronizing with the backend.
     setFavoritesReady(false);
     setActionError("");
@@ -250,16 +239,6 @@ function ItemDetailsContent({ id }) {
       );
     }
   }
-  const recommendations = listing
-    ? related
-        .filter((item) => item.id !== id && item.status === "AVAILABLE")
-        .sort(
-          (a, b) =>
-            Number(b.category === listing.category) -
-            Number(a.category === listing.category),
-        )
-        .slice(0, 3)
-    : [];
   const date = listing?.listedOn ? new Date(listing.listedOn) : null;
   const posted =
     date && !Number.isNaN(date.getTime())
@@ -318,25 +297,18 @@ function ItemDetailsContent({ id }) {
               <div className="item-layout">
                 <section
                   className="item-photo-section"
-                  aria-label="Seller photo"
+                  aria-label="Seller photos"
                 >
                   <div className="item-photo">
-                    <ListingImage
-                      src={listing.image}
-                      alt={listing.title}
-                      fallback={
-                        <div className="item-photo-placeholder">
-                          <ImageOff size={40} aria-hidden="true" />
-                          <span>Photo unavailable</span>
-                        </div>
-                      }
+                    <PhotoGallery
+                      photos={listing.images.map(url => ({ url, key: url }))}
+                      title={listing.title}
+                      className="item-gallery-image"
+                      onPhotoChange={setActivePhoto}
+                      fallback={<div className="item-photo-placeholder"><ImageOff size={40} aria-hidden="true" /><span>Photo unavailable</span></div>}
                     />
                   </div>
-                  <p className="item-caption">
-                    {listing.image
-                      ? "Seller photo · 1 of 1"
-                      : "No seller photo provided"}
-                  </p>
+                  <p className="item-caption" aria-live="polite">{listing.images.length ? `Seller photo \u00b7 ${Math.min(activePhoto + 1, listing.images.length)} of ${listing.images.length}` : "No seller photo provided"}</p>
                 </section>
                 <section className="item-summary" aria-labelledby="item-title">
                   <p className="item-eyebrow">{listing.category}</p>
@@ -517,6 +489,18 @@ function ItemDetailsContent({ id }) {
                       </div>
                     </div>
                     <p>Ask about the item or arrange a pickup in messages.</p>
+                    {listingOwnerId && (
+                      <Link
+                        className="item-seller-reviews"
+                        to={"/sellers/" + encodeURIComponent(listingOwnerId)}
+                        state={canActAsBuyer && listing.status === "AVAILABLE" ? {
+                          sellerId: listingOwnerId,
+                          listingId: id,
+                        } : undefined}
+                      >
+                        View seller reviews
+                      </Link>
+                    )}
                   </div>
                   <p className="item-safety">
                     Meet on campus, in a public place. Inspect the item before
@@ -547,18 +531,8 @@ function ItemDetailsContent({ id }) {
                   </dl>
                 </section>
               </div>
-              {recommendations.length > 0 && (
-                <section
-                  className="item-related"
-                  aria-labelledby="item-related-title"
-                >
-                  <h2 id="item-related-title">More campus finds</h2>
-                  <div className="item-related-grid">
-                    {recommendations.map((item) => (
-                      <ProductCard key={item.id} product={item} />
-                    ))}
-                  </div>
-                </section>
+              {!listing.restricted && !listing.sellerHidden && (
+                <SimilarListings listingId={id} revision={attempt} />
               )}
             </>
           )

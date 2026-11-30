@@ -33,18 +33,20 @@ public class ConversationService {
     private final MongoTemplate mongoTemplate;
     private final MessageRepository messageRepository;
     private final ListingVisibilityPolicy visibility;
+    private final UserBlockService blocks;
 
     public ConversationService(
             ConversationRepository conversationRepository,
             UserRepository userRepository,
             MongoTemplate mongoTemplate,
-            MessageRepository messageRepository, ListingVisibilityPolicy visibility
+            MessageRepository messageRepository, ListingVisibilityPolicy visibility, UserBlockService blocks
     ) {
         this.conversationRepository = conversationRepository;
         this.userRepository = userRepository;
         this.mongoTemplate = mongoTemplate;
         this.messageRepository = messageRepository;
         this.visibility = visibility;
+        this.blocks = blocks;
     }
 
     public Conversation startConversation(
@@ -91,6 +93,7 @@ public class ConversationService {
             );
         }
 
+        blocks.requireMessagingAllowed(buyer.getId(), sellerId);
         return conversationRepository
                 .findByListingIdAndBuyerId(id, buyer.getId())
                 .orElseGet(() -> {
@@ -166,11 +169,14 @@ public class ConversationService {
         if (!buyer && !current.getId().equals(conversation.getSellerId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot access this conversation.");
         }
-        User other = userRepository.findById(buyer ? conversation.getSellerId() : conversation.getBuyerId()).orElse(null);
+        ObjectId otherId = buyer ? conversation.getSellerId() : conversation.getBuyerId();
+        User other = userRepository.findById(otherId).orElse(null);
+        var blockStatus = blocks.status(current.getId(), otherId);
         Listing listing = mongoTemplate.findById(conversation.getListingId(), Listing.class);
         var summary = !visibility.visible(listing) ? null : new ConversationResponse.ListingSummary(
                 listing.getIdString(), listing.getTitle(), listing.getPrice(), listing.getListingType(),
-                listing.getStatus().name(), listing.getImageUrl());
+                listing.getStatus().name(), listing.getImageUrl(),
+                listing.getReservedOfferId() == null ? null : listing.getReservedOfferId().toHexString());
         String preview = messageRepository.findFirstByConversationIdOrderBySentAtDesc(conversation.getId())
                 .map(message -> message.getContent()).orElse("");
         long unread = messageRepository.countByConversationIdAndSenderIdNotAndReadAtIsNull(conversation.getId(), current.getId());
@@ -184,9 +190,12 @@ public class ConversationService {
         OfferNegotiation offer = mongoTemplate.findOne(active, OfferNegotiation.class);
         if (offer == null) offer = mongoTemplate.findOne(Query.query(participants).with(newest), OfferNegotiation.class);
         return new ConversationResponse(conversation.getId().toHexString(), current.getId().toHexString(),
-                new ConversationResponse.Participant(other == null ? "Member unavailable" : other.getName(),
-                        other != null && other.isEmailVerified()), summary, preview,
-                conversation.getCreatedAt(), conversation.getLastMessageAt(), unread, offer == null ? null : OfferDtos.from(offer));
+                new ConversationResponse.Participant(other == null ? "Deleted account" : other.getName(),
+                        other != null && other.isEmailVerified(), other == null, other == null ? null : otherId.toHexString()),
+                summary, preview,
+                conversation.getCreatedAt(), conversation.getLastMessageAt(), unread,
+                offer == null || other == null ? null : OfferDtos.from(offer),
+                blockStatus.messagingBlocked(), blockStatus.blockedByYou());
     }
 
     private User getUserByEmail(String email) {

@@ -9,11 +9,14 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/conversations/*/pickup-proposals", (route) =>
     route.fulfill({ json: [] }),
   );
+  await page.route("**/api/v1/offers/*/transaction/status", (route) =>
+    route.fulfill({ json: { buyer: true, canConfirm: false, waitingForPickupTime: false, transaction: null } }),
+  );
 });
 
 async function openReportableConversation(
   page,
-  { reportedMessageIds = [], submitStatus = 201 } = {},
+  { reportedMessageIds = [], submitStatus = 201, deleted = false } = {},
 ) {
   const payload = Buffer.from(
     JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }),
@@ -37,6 +40,18 @@ async function openReportableConversation(
     sentAt,
     readAt: sentAt,
   };
+  const participant = {
+    name: deleted ? "Deleted account" : "Alex Morgan",
+    emailVerified: !deleted,
+    deleted,
+  };
+  const listing = deleted ? null : {
+    id: "listing-1",
+    title: "Test listing",
+    price: 20,
+    listingType: "For sale",
+    status: "AVAILABLE",
+  };
   await page.route("**/api/v1/me/notifications/unread-count", (route) =>
     route.fulfill({ json: { count: 0 } }),
   );
@@ -45,14 +60,8 @@ async function openReportableConversation(
       json: [
         {
           id: "conversation-1",
-          participant: { name: "Alex Morgan", emailVerified: true },
-          listing: {
-            id: "listing-1",
-            title: "Test listing",
-            price: 20,
-            listingType: "For sale",
-            status: "AVAILABLE",
-          },
+          participant,
+          listing,
           lastMessagePreview: message.content,
           unreadCount: 0,
         },
@@ -64,14 +73,8 @@ async function openReportableConversation(
       json: {
         id: "conversation-1",
         currentUserId: "buyer-1",
-        participant: { name: "Alex Morgan", emailVerified: true },
-        listing: {
-          id: "listing-1",
-          title: "Test listing",
-          price: 20,
-          listingType: "For sale",
-          status: "AVAILABLE",
-        },
+        participant,
+        listing,
       },
     }),
   );
@@ -101,6 +104,33 @@ async function openReportableConversation(
     page.locator(".messages-thread").getByText(ownMessage.content),
   ).toBeVisible();
 }
+
+test("conversations with a deleted account keep history and disable exchange actions", async ({ page }) => {
+  await page.route("**/api/v1/conversations/conversation-1/pickup-proposals", (route) =>
+    route.fulfill({ json: [{
+      id: "pickup-1",
+      idSuggester: "seller-1",
+      status: "PENDING",
+      meetingPlace: "Library entrance",
+      timePickUp: "2025-11-12T14:00:00",
+      timeCreated: new Date().toISOString(),
+    }] }),
+  );
+  await openReportableConversation(page, { deleted: true });
+  await page.goto("/messages/conversation-1?exchange=1");
+
+  await expect(page.getByText("This account was deleted. You can still read past messages.")).toBeVisible();
+  await expect(page.getByText("Message from the other participant", { exact: true }).last()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Your exchange" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Propose pickup" })).toBeDisabled();
+  await expect(page.getByRole("textbox", { name: "Write a message" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Rate the seller" })).toHaveCount(0);
+
+  const pickup = page.getByRole("article", { name: "Pickup proposal" });
+  await pickup.getByText("View pickup details").click();
+  await expect(pickup.getByRole("button", { name: "Accept", exact: true })).toHaveCount(0);
+  await expect(pickup.getByRole("button", { name: "Decline", exact: true })).toHaveCount(0);
+});
 
 test("notification bell combines unread messages with offer notifications", async ({ page }) => {
   const payload = Buffer.from(
@@ -189,7 +219,7 @@ test("accepted offer appears as a pickup card in the conversation", async ({
   await expect(acceptedCard.getByText(/You and Alex Morgan agreed/)).toBeVisible();
 
   await acceptedCard.getByRole("button", { name: "Proposed pickup" }).click();
-  await expect(page.getByRole("dialog", { name: "Propose a pickup" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Arrange pickup" })).toBeVisible();
 });
 
 test("a participant cannot report their own message", async ({

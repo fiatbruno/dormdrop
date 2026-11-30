@@ -65,3 +65,14 @@ export function websocketUrl(
 
   return url.href;
 }
+
+const blocksPath = "/users/me/blocks";
+
+export const getBlockedUsers = async (signal) => (await api.get(blocksPath, { signal })).data;
+
+export const blockUser = async (id) =>
+  (await api.post(`${blocksPath}/${encodeURIComponent(id)}`)).data;
+
+export const unblockUser = async (id) => {
+  await api.delete(`${blocksPath}/${encodeURIComponent(id)}`);
+};

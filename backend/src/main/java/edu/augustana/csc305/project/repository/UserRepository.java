@@ -3,12 +3,15 @@ package edu.augustana.csc305.project.repository;
 
 import edu.augustana.csc305.project.model.User;
 import org.bson.types.ObjectId;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.time.Instant;
 
@@ -43,6 +46,10 @@ public class UserRepository {
 
     public Optional<User> findById(ObjectId id) {
         return Optional.ofNullable(mongoTemplate.findById(id, User.class));
+    }
+
+    public List<User> findAllById(Collection<ObjectId> ids) {
+        return mongoTemplate.find(Query.query(Criteria.where("_id").in(ids)), User.class);
     }
 
     public boolean emailExists(String email) {
@@ -166,24 +173,21 @@ public class UserRepository {
     }
 
 
-    public boolean updateUserProfile(
-            ObjectId userId,
-            String name,
-            String aboutYou
-    ) {
-        Query query = Query.query(
-                Criteria.where("_id").is(userId)
-        );
-
-        Update update = new Update()
-                .set("name", name)
-                .set("aboutYou", aboutYou);
-
-        return mongoTemplate.updateFirst(
-                query,
-                update,
-                User.class
-        ).getMatchedCount() > 0;
+    public Optional<User> updateUserProfile(ObjectId userId, String name, String aboutYou) {
+        Query query = Query.query(Criteria.where("_id").is(userId));
+        Update update = new Update().set("name", name).set("aboutYou", aboutYou);
+        return Optional.ofNullable(mongoTemplate.findAndModify(
+                query, update, FindAndModifyOptions.options().returnNew(true), User.class));
     }
 
+    /** Replace just the photo and return the previous account for cleanup. */
+    public Optional<User> replaceProfilePicture(ObjectId userId, String url) {
+        return Optional.ofNullable(mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(userId)),
+                new Update().set("profilePictureUrl", url), User.class));
+    }
+
+    public boolean hasProfilePicture(String url) {
+        return mongoTemplate.exists(Query.query(Criteria.where("profilePictureUrl").is(url)), User.class);
+    }
 }

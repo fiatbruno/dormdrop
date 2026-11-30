@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { Tag } from "lucide-react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Ellipsis, Tag } from "lucide-react";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import ListingImage from "../../components/ListingImage";
@@ -13,6 +13,11 @@ import {
   respondToPickupProposal,
 } from "../../api/messagingApi";
 import PickupForm from "../../components/PickupForm/PickupForm";
+import Button from "../../components/Button/Button";
+import BlockingDialog from "../../components/Blocking/BlockingDialog";
+import ExchangeDialog from "../../components/ExchangeDialog/ExchangeDialog";
+import ExchangeOverview from "../../components/ExchangeDialog/ExchangeOverview";
+import ExchangeFlow from "../../components/ExchangeDialog/ExchangeFlow";
 import "./Messages.css";
 import OfferNegotiation from "../../components/OfferNegotiation/OfferNegotiation";
 
@@ -60,18 +65,22 @@ function priceLabel(item) {
   }).format(item.price);
 }
 
-function PickupDetails({ proposal, canRespond, onRespond }) {
+function PickupDetails({ proposal, canRespond, onRespond, onExchange, onSuggest, partner, purchaseBuyerId }) {
+  const [dialog, setDialog] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef(false);
-  const status = proposal.status === "REJECTED" ? "Declined" : proposal.status === "ACCEPTED" ? "Accepted" : "Pending";
+  const status = proposal.status === "REJECTED" ? "Declined" : proposal.status === "ACCEPTED" ? "Pickup time accepted" : "Pending";
 
   async function respond(decision) {
     if (pending.current) return;
     pending.current = true;
     setSubmitting(true);
     setError("");
-    try { await onRespond(proposal.id, decision); }
+    try {
+      await onRespond(proposal.id, decision);
+      setDialog(decision === "ACCEPTED" ? "accepted" : null);
+    }
     catch (err) {
       setError(err.response?.status === 409
         ? "This proposal has already been answered. Its latest status has been requested."
@@ -80,24 +89,80 @@ function PickupDetails({ proposal, canRespond, onRespond }) {
     } finally { pending.current = false; setSubmitting(false); }
   }
 
+  const canDecide = proposal.status === "PENDING" && canRespond && typeof proposal.id === "string";
+  const controls = (
+    <div className={onSuggest
+      ? `exchange-overview__actions${canDecide ? " exchange-overview__actions--pickup" : ""}`
+      : "pickup-card__actions"}>
+      {canDecide && <Button type="button" className={onSuggest ? "exchange-primary" : undefined}
+        disabled={submitting} onClick={() => void respond("ACCEPTED")}>
+        {onSuggest ? "Accept pickup time" : "Accept"}
+      </Button>}
+      {onSuggest && <Button type="button" disabled={submitting} onClick={onSuggest}>Suggest another time</Button>}
+      {canDecide && <Button type="button" className={onSuggest ? "exchange-overview__text-button" : undefined}
+        disabled={submitting} onClick={() => { setError(""); setDialog("decline"); }}>Decline</Button>}
+    </div>
+  );
+  const responseError = error && !dialog && <p role="alert" className="pickup-card__error">{error}</p>;
+
   return <>
-    <p className="pickup-card__status">{status}</p>
-    <details>
-      <summary>View pickup details →</summary>
-      {proposal.meetingNote && <p>{proposal.meetingNote}</p>}
-      {proposal.status === "PENDING" && canRespond && typeof proposal.id === "string" &&
-        <div className="pickup-card__actions">
-          <button type="button" disabled={submitting} onClick={() => void respond("ACCEPTED")}>Accept</button>
-          <button type="button" disabled={submitting} onClick={() => void respond("REJECTED")}>Decline</button>
-        </div>}
-      {error && <p role="alert" className="pickup-card__error">{error}</p>}
-    </details>
+    {onSuggest ? <>{controls}{responseError}</> : (
+      <>
+        <p className="pickup-card__status">{status}</p>
+        <details>
+          <summary>View pickup details →</summary>
+          {proposal.meetingNote && <p>{proposal.meetingNote}</p>}
+          {canDecide && controls}
+          {responseError}
+        </details>
+      </>
+    )}
+    {dialog === "decline" && (
+      <ExchangeDialog title="Decline this pickup?" busy={submitting} onClose={() => setDialog(null)}>
+        <p>{partner ? `${partner} can see your response. ` : ""}You can suggest another time or place in your conversation.</p>
+        {error && <p role="alert" className="exchange-error">{error}</p>}
+        <div className="exchange-dialog__actions">
+          <Button type="button" disabled={submitting} onClick={() => setDialog(null)}>Cancel</Button>
+          <Button type="button" className="exchange-danger" disabled={submitting} onClick={() => void respond("REJECTED")}>
+            {submitting ? "Declining…" : "Decline proposal"}
+          </Button>
+        </div>
+      </ExchangeDialog>
+    )}
+    {dialog === "accepted" && (
+      <ExchangeDialog title="Pickup time accepted" badge="Time agreed" onClose={() => setDialog(null)}>
+        <p>{proposal.meetingPlace}<br />{pickupTimeLabel(proposal.timePickUp)} · Central Time</p>
+        <div className="exchange-dialog__callout">
+          <strong>Both people can see the details</strong>
+          <p>Use your conversation if you need to change the plan.</p>
+          {purchaseBuyerId && <p>{proposal.idSuggester === purchaseBuyerId
+            ? "The exchange stays open until the buyer confirms they received the item."
+            : "To confirm receipt, the buyer must propose a pickup time for the seller to accept."}</p>}
+        </div>
+        <div className="exchange-dialog__actions exchange-dialog__actions--stacked">
+          <Button type="button" className="exchange-primary" onClick={() => { setDialog(null); onExchange(); }}>
+            Back to exchange
+          </Button>
+        </div>
+      </ExchangeDialog>
+    )}
   </>;
 }
 
 export default function Messages() {
   const { conversationId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const chat = useMessaging(conversationId);
+  const participantDeleted = chat.conversation?.participant?.deleted === true;
+  const participant = chat.conversation?.participant;
+  const messagingBlocked = chat.conversation?.messagingBlocked === true;
+  const blockedByYou = chat.conversation?.blockedByYou === true;
+  const messagingUnavailable = participantDeleted || messagingBlocked;
+  const [safetyDialog, setSafetyDialog] = useState(null);
+  const [reportSelection, setReportSelection] = useState(null);
+  const exchangeOpen = Boolean(conversationId) && !messagingUnavailable && searchParams.get("exchange") === "1";
+  const offer = participantDeleted ? null : chat.conversation?.offer;
+  const offerAccepted = offer?.status === "ACCEPTED";
   const [pickupFormConversation, setPickupFormConversation] = useState(null);
   const [pickupState, setPickupState] = useState({
     id: null,
@@ -141,8 +206,21 @@ export default function Messages() {
     // The refresh only updates state after the request settles.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refreshPickups(conversationId);
-    return () => { revisionRef.current++; setPickupFormConversation(null); };
+    return () => {
+      revisionRef.current++;
+      setPickupFormConversation(null);
+    };
   }, [conversationId, refreshPickups]);
+  useEffect(() => {
+    if (!exchangeOpen && !offerAccepted) return;
+    const refresh = () => void refreshPickups(conversationId);
+    const timer = window.setInterval(refresh, 12_000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [conversationId, exchangeOpen, offerAccepted, refreshPickups]);
   const bottom = () => {
     if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
     nearBottom.current = true;
@@ -195,8 +273,12 @@ export default function Messages() {
     (item) => item.unreadCount > 0,
   ).length;
   const item = chat.conversation?.listing;
-  const offer = chat.conversation?.offer;
-  const offerAccepted = offer?.status === "ACCEPTED";
+  const proposals = pickupState.id === conversationId ? pickupState.proposals : [];
+  const latestPickup = proposals.reduce((latest, proposal) => {
+    if (!latest) return proposal;
+    const difference = Date.parse(proposal.timeCreated) - Date.parse(latest.timeCreated);
+    return difference > 0 || (difference === 0 && proposal.id > latest.id) ? proposal : latest;
+  }, null);
   const acceptedAt =
     offer?.history?.findLast((entry) => entry.action === "ACCEPTED")
       ?.createdAt ||
@@ -208,7 +290,7 @@ export default function Messages() {
       at: message.sentAt,
       message,
     })),
-    ...(pickupState.id === conversationId ? pickupState.proposals : []).map(
+    ...proposals.map(
       (proposal) => ({ type: "pickup", at: proposal.timeCreated, proposal }),
     ),
     ...(offer
@@ -250,11 +332,26 @@ export default function Messages() {
     setPickupFormConversation(conversationId);
   }
 
-  async function submitPickup({ location, pickupDate, pickupTime }) {
+  function openExchange() {
+    if (!conversationId || messagingUnavailable) return;
+    const next = new URLSearchParams(searchParams);
+    next.set("exchange", "1");
+    setSearchParams(next);
+    void refreshPickups(conversationId);
+  }
+
+  function closeExchange() {
+    const next = new URLSearchParams(searchParams);
+    next.delete("exchange");
+    setSearchParams(next, { replace: true });
+  }
+
+  async function submitPickup({ location, pickupDateTime, note }) {
     const current = conversationId;
     const proposal = await createPickupProposal(current, {
       meetingPlace: location,
-      timePickup: `${pickupDate}T${pickupTime}:00`,
+      timePickup: `${pickupDateTime}:00`,
+      ...(note && { note }),
     });
     if (selectedPickupConversation.current !== current) return;
     pickupRevision.current++;
@@ -332,6 +429,46 @@ export default function Messages() {
     }
   }
 
+  const pickupForm = !messagingUnavailable && pickupFormConversation === conversationId && conversationId && (
+    <PickupForm key={conversationId} onClose={() => setPickupFormConversation(null)} onSubmit={submitPickup} />
+  );
+
+  if (exchangeOpen) {
+    const conversation = chat.conversation;
+    const partner = conversation?.participant.name;
+    const buyer = conversation?.currentUserId === offer?.buyerId;
+    const partnerRole = offerAccepted ? (buyer ? "Seller" : "Buyer") : "";
+    const ownProposal = conversation?.currentUserId === latestPickup?.idSuggester;
+    const proposedBy = ownProposal ? "You" : [partner, partnerRole].filter(Boolean).join(" · ");
+
+    return (
+      <div className="messages-shell">
+        <Navbar />
+        {conversation ? (
+          <ExchangeOverview offerId={offerAccepted ? offer.id : null} item={item}
+            price={offerAccepted ? formattedAgreedPrice : ""} partner={partner} partnerRole={partnerRole}
+            pickup={latestPickup} pickupLabel={latestPickup ? pickupTimeLabel(latestPickup.timePickUp) : ""}
+            proposedBy={proposedBy} pickupLoading={pickupState.id !== conversationId}
+            pickupError={pickupState.id === conversationId ? pickupState.error : ""}
+            onRetryPickup={() => void refreshPickups(conversationId)} onProposePickup={arrangePickup}
+            onBack={closeExchange} onComplete={chat.refresh}
+            pickupActions={latestPickup && <PickupDetails key={latestPickup.id} proposal={latestPickup}
+              canRespond={Boolean(latestPickup.idSuggester) && !ownProposal} partner={partner}
+              purchaseBuyerId={offerAccepted ? offer.buyerId : undefined}
+              onRespond={respondPickup} onSuggest={arrangePickup} onExchange={() => void refreshPickups(conversationId)} />}
+          />
+        ) : (
+          <main className="exchange-overview">
+            <h1>Your exchange</h1>
+            {chat.error ? <p role="alert">{chat.error}</p> : <p role="status">Loading exchange…</p>}
+            <button type="button" onClick={closeExchange}>View conversation</button>
+          </main>
+        )}
+        {pickupForm}
+      </div>
+    );
+  }
+
   return (
     <div className="messages-shell">
       <Navbar showSearch={false} />
@@ -343,16 +480,21 @@ export default function Messages() {
           </div>
           <div className="messages-heading-actions">
             <span role="status">{chat.connection}</span>
-            <button type="button" disabled>
-              Your Exchange
+            <button type="button" disabled={!chat.conversation || messagingUnavailable} onClick={openExchange}>
+              Your exchange
             </button>
             <button
               type="button"
               onClick={arrangePickup}
-              disabled={!chat.conversation}
+              disabled={!chat.conversation || messagingUnavailable}
             >
               Propose pickup
             </button>
+            {offerAccepted && !messagingUnavailable && (
+              <ExchangeFlow key={offer.id} inConversation offerId={offer.id} pickup={latestPickup}
+                itemTitle={item?.title || "Listing unavailable"} price={formattedAgreedPrice}
+                partner={chat.conversation.participant.name} onComplete={chat.refresh} />
+            )}
           </div>
         </header>
         <div
@@ -483,6 +625,12 @@ export default function Messages() {
                               : "DormDrop community member"}
                           </p>
                         </div>
+                        {!participantDeleted && (
+                          <button type="button" className="messages-safety-trigger" aria-label="Conversation options"
+                            onClick={() => setSafetyDialog({ id: conversationId, view: "options" })}>
+                            <Ellipsis size={20} aria-hidden="true" />
+                          </button>
+                        )}
                       </header>
                       <div className="messages-listing">
                         {item ? (
@@ -537,7 +685,16 @@ export default function Messages() {
                               <button type="button" onClick={() => void refreshPickups(conversationId)}>Try again</button>
                             </p>
                           )}
-                        {timeline.length === 0 && (
+                        {reportSelection === conversationId && (
+                          <p className="messages-state" role="status">
+                            {chat.messages.some((message) => message.senderId !== chat.conversation.currentUserId &&
+                              !reportedMessageIds.includes(message.id))
+                              ? "Choose Report next to the message you want to report."
+                              : "There are no messages available to report."}
+                            {" "}<button type="button" onClick={() => setReportSelection(null)}>Cancel</button>
+                          </p>
+                        )}
+                        {timeline.length === 0 && !messagingUnavailable && (
                           <p className="messages-state">
                             Say hello and ask about the item.
                           </p>
@@ -579,7 +736,13 @@ export default function Messages() {
                                   </p>
                                   <h3>{proposal.meetingPlace}</h3>
                                   <p>{pickupTimeLabel(proposal.timePickUp)}</p>
-                                  <PickupDetails proposal={proposal} canRespond={typeof proposal.idSuggester === "string" && typeof chat.conversation.currentUserId === "string" && proposal.idSuggester !== chat.conversation.currentUserId} onRespond={respondPickup} />
+                                  <PickupDetails
+                                    proposal={proposal}
+                                    purchaseBuyerId={offerAccepted ? offer.buyerId : undefined}
+                                    canRespond={!messagingUnavailable && typeof proposal.idSuggester === "string" && typeof chat.conversation.currentUserId === "string" && !outgoing}
+                                    onRespond={respondPickup}
+                                    onExchange={openExchange}
+                                  />
                                 </article>
                               </div>
                             );
@@ -598,6 +761,7 @@ export default function Messages() {
                                   }
                                   participant={chat.conversation.participant}
                                   onOfferUpdated={chat.updateOffer}
+                                  readOnly={messagingUnavailable}
                                 />
                                 <Link
                                   to={`/offers/${encodeURIComponent(offer.id)}`}
@@ -655,13 +819,13 @@ export default function Messages() {
                                     Accepting an offer does not mark the item as
                                     sold.
                                   </p>
-                                  <button
+                                  {!messagingUnavailable && <button
                                     type="button"
                                     className="offer-accepted-card__button"
                                     onClick={arrangePickup}
                                   >
                                     Proposed pickup
-                                  </button>
+                                  </button>}
                                 </article>
                               </div>
                             ) : null;
@@ -690,6 +854,7 @@ export default function Messages() {
                                     type="button"
                                     className="messages-report-trigger"
                                     onClick={() => {
+                                      setReportSelection(null);
                                       setReportTarget(message);
                                       setReportReason("");
                                       setReportDetails("");
@@ -714,45 +879,58 @@ export default function Messages() {
                           New messages ↓
                         </button>
                       )}
-                      <form
-                        className="messages-composer"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          void chat.send();
-                        }}
-                      >
-                        {chat.sendError && (
-                          <p role="alert" className="messages-error">
-                            {chat.sendError}
-                          </p>
-                        )}
-                        <label className="messages-input">
-                          <span className="messages-sr-only">
-                            Write a message
-                          </span>
-                          <textarea
-                            ref={composerInput}
-                            placeholder="Write a message…"
-                            value={chat.draft}
-                            onChange={(event) =>
-                              chat.setDraft(event.target.value)
-                            }
-                            maxLength={5000}
-                            disabled={chat.sending}
-                            rows={2}
-                          />
-                        </label>
-                        <button
-                          type="submit"
-                          disabled={chat.sending || !chat.draft.trim()}
+                      {messagingBlocked && !participantDeleted ? (
+                        <div className="messages-block-notice">
+                          <p role="status">{blockedByYou
+                            ? `You blocked ${participant.name}. Messaging is unavailable.`
+                            : "Messaging is unavailable due to a block."}</p>
+                          {blockedByYou && <button type="button" onClick={() => setSafetyDialog({ id: conversationId, view: "list" })}>
+                            Blocked users
+                          </button>}
+                        </div>
+                      ) : participantDeleted ? (
+                        <p className="messages-state">This account was deleted. You can still read past messages.</p>
+                      ) : (
+                        <form
+                          className="messages-composer"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            void chat.send();
+                          }}
                         >
-                          {chat.sending ? "Sending…" : "Send"}
-                        </button>
-                        <span className="messages-character-count">
-                          {chat.draft.length}/5000 · Propose pickups in
-                          messages.
-                        </span>
-                      </form>
+                          {chat.sendError && (
+                            <p role="alert" className="messages-error">
+                              {chat.sendError}
+                            </p>
+                          )}
+                          <label className="messages-input">
+                            <span className="messages-sr-only">
+                              Write a message
+                            </span>
+                            <textarea
+                              ref={composerInput}
+                              placeholder="Write a message…"
+                              value={chat.draft}
+                              onChange={(event) =>
+                                chat.setDraft(event.target.value)
+                              }
+                              maxLength={5000}
+                              disabled={chat.sending}
+                              rows={2}
+                            />
+                          </label>
+                          <button
+                            type="submit"
+                            disabled={chat.sending || !chat.draft.trim()}
+                          >
+                            {chat.sending ? "Sending…" : "Send"}
+                          </button>
+                          <span className="messages-character-count">
+                            {chat.draft.length}/5000 · Propose pickups in
+                            messages.
+                          </span>
+                        </form>
+                      )}
                     </>
                   )
                 )}
@@ -761,15 +939,15 @@ export default function Messages() {
           </section>
         </div>
       </main>
-      {pickupFormConversation === conversationId && conversationId && (
-        <PickupForm
-          key={conversationId}
-          onClose={() => setPickupFormConversation(null)}
-          onSubmit={submitPickup}
-        />
-      )}
+      {pickupForm}
       {reportedMessageIdsError && conversationId && (
         <p className="messages-error" role="status">{reportedMessageIdsError}</p>
+      )}
+      {safetyDialog?.id === conversationId && participant && !participantDeleted && (
+        <BlockingDialog key={conversationId} initialView={safetyDialog.view} member={participant}
+          blockedByYou={blockedByYou} onChange={chat.refresh}
+          onClose={() => setSafetyDialog(null)}
+          onReport={() => { setSafetyDialog(null); setReportSelection(conversationId); }} />
       )}
       {reportTarget && (
         <div className="messages-report-backdrop">

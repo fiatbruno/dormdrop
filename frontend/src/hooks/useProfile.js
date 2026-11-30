@@ -4,6 +4,7 @@ import {
   getProfile,
   getMyListings,
   saveProfile,
+  uploadProfilePicture,
   updateListingStatus,
   updateListingVisibility,
   resetPassword,
@@ -18,9 +19,11 @@ export default function useProfile() {
 
   const mountedRef = useRef(false);
   const requestIdRef = useRef(0);
+  const profileRevision = useRef(0);
 
   const refreshProfile = useCallback(async (showLoading = false) => {
     const requestId = ++requestIdRef.current;
+    const revision = profileRevision.current;
 
     if (showLoading) {
       setLoading(true);
@@ -43,7 +46,7 @@ export default function useProfile() {
         return;
       }
 
-      setUser(profileData);
+      if (revision === profileRevision.current) setUser(profileData);
       setListings(
         Array.isArray(listingData) ? listingData : []
       );
@@ -84,12 +87,19 @@ export default function useProfile() {
 
   async function handleSaveProfile(data) {
     const updated = await saveProfile(data);
+    profileRevision.current += 1;
 
     setUser((previous) =>
       updated || { ...previous, ...data }
     );
 
     return updated;
+  }
+
+  async function handleChangePhoto(file) {
+    const profilePictureUrl = await uploadProfilePicture(file);
+    profileRevision.current += 1;
+    setUser((previous) => previous && { ...previous, profilePictureUrl });
   }
 
   async function handleUpdateStatus(id, status) {
@@ -129,6 +139,7 @@ export default function useProfile() {
     error,
     refreshProfile,
     onSaveProfile: handleSaveProfile,
+    onChangePhoto: handleChangePhoto,
     onMarkSold: (id) => handleUpdateStatus(id, "SOLD"),
     onRelist: (id) => handleUpdateStatus(id, "AVAILABLE"),
     onUpdateVisibility: handleUpdateVisibility,

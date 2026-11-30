@@ -1,104 +1,58 @@
-.pickup-dialog {
-  width: min(600px, calc(100% - 32px));
-  max-height: calc(100dvh - 32px);
-  overflow: auto;
-  border: 0;
-  border-radius: 14px;
-  padding: 32px;
-  color: #10295c;
-  font-family: var(--sans, Arial, sans-serif);
-  box-shadow: 0 18px 60px #10295c33;
+.exchange-dialog.pickup-dialog {
+  width: min(588px, calc(100% - 32px));
+  padding: 40px 22px 26px;
+  font-size: 15px;
 }
-.pickup-dialog::backdrop {
-  background: #091a3c88;
+
+.pickup-dialog h2 { color: #173e6f; font-weight: 600; margin: 0 32px 20px 0; }
+.pickup-dialog button.pickup-dialog__close {
+  position: absolute;
+  top: 36px;
+  right: 26px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-color: transparent;
 }
-.pickup-dialog h2 {
-  margin: 0;
-  font-size: 28px;
-}
-.pickup-dialog form > p,
-.pickup-confirmation > p {
-  color: #657b9b;
-  line-height: 1.5;
-  margin: 22px 0;
-}
-.pickup-field {
-  margin: 20px 0;
-}
-.pickup-field label {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-.pickup-field input {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 48px;
-  border: 1px solid #cbd6e3;
-  border-radius: 8px;
+.pickup-dialog .pickup-dialog__intro { margin: 0 0 8px; }
+.pickup-dialog .pickup-dialog__notice {
+  margin: 0 0 22px;
   padding: 12px;
-  color: #10295c;
-  background: white;
-  font: inherit;
+  border-radius: 10px;
+  background: #fdf4df;
+  color: #805505;
 }
-.pickup-field input:focus-visible,
-.pickup-dialog button:focus-visible {
-  outline: 3px solid #386aa3;
-  outline-offset: 2px;
-}
-.pickup-field input[aria-invalid="true"] {
-  border-color: #b33a3a;
-}
-.pickup-field p,
-.pickup-dialog .pickup-error {
-  color: #a32b2b;
-  font-size: 14px;
-  margin: 6px 0;
-}
-.pickup-actions {
-  display: flex;
-  gap: 16px;
-}
-.pickup-dialog button {
-  border: 1px solid #cbd6e3;
-  border-radius: 8px;
-  padding: 12px 20px;
-  background: white;
-  color: #194278;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.pickup-actions button:first-child {
-  flex: 1;
-}
-.pickup-dialog button.pickup-primary {
-  flex: 2;
-  background: #194278;
-  color: white;
-  border-color: #194278;
-}
-.pickup-dialog button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-.pickup-confirmation > span {
-  display: inline-block;
-  background: #e9f5ed;
-  color: #28764c;
-  padding: 6px 30px;
-  border-radius: 5px;
-  font-size: 13px;
-  margin-bottom: 22px;
-}
-.pickup-confirmation button {
+.pickup-dialog fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.pickup-field + .pickup-field { margin-top: 20px; }
+.pickup-field label { display: block; margin-bottom: 8px; font-weight: 600; }
+.pickup-field :is(input, textarea) {
   width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  border: 1px solid #c8d4e3;
+  border-radius: 10px;
+  padding: 12px 15px;
+  color: #10295c;
+  background: #fff;
+  font: inherit;
 }
+.pickup-field input[type="datetime-local"] { font-weight: 600; }
+.pickup-field textarea { display: block; min-height: 104px; resize: vertical; }
+.pickup-field :is(input, textarea)::placeholder { color: #63748e; }
+.pickup-field :is(input, textarea)[aria-invalid="true"] { border-color: #b33a3a; }
+.pickup-dialog .pickup-field p { color: #a32b2b; margin: 6px 0 0; }
+.pickup-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 32px; }
+.pickup-dialog .pickup-dialog__actions button { min-width: 116px; min-height: 58px; padding: 10px 26px; font-size: 17px; font-weight: 500; }
+.pickup-dialog .pickup-dialog__actions .exchange-primary { min-width: 190px; }
+
 @media (max-width: 500px) {
-  .pickup-dialog {
-    padding: 22px;
-  }
-  .pickup-actions {
-    gap: 8px;
-  }
+  .exchange-dialog.pickup-dialog { padding: 28px 18px 20px; }
+  .pickup-dialog button.pickup-dialog__close { top: 23px; right: 14px; }
+  .pickup-field + .pickup-field { margin-top: 16px; }
+  .pickup-field textarea { min-height: 96px; }
+  .pickup-dialog__actions { margin-top: 24px; }
+  .pickup-dialog .pickup-dialog__actions button,
+  .pickup-dialog .pickup-dialog__actions .exchange-primary { min-width: 0; min-height: 48px; padding-inline: 16px; font-size: 16px; }
 }

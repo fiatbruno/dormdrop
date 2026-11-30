@@ -35,6 +35,7 @@ public class User {
 
     // Profile and settings
     private String aboutYou;
+    private String profilePictureUrl;
     private Instant lastActiveAt;
     private Instant lastLoginAt;
     private Instant suspendedUntil;
@@ -169,6 +170,11 @@ public class User {
     }
 
     @com.fasterxml.jackson.annotation.JsonIgnore
+    public String getProfilePictureUrl() { return profilePictureUrl; }
+
+    public void setProfilePictureUrl(String profilePictureUrl) { this.profilePictureUrl = profilePictureUrl; }
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public Instant getLastActiveAt() { return lastActiveAt; }
 
     public void setLastActiveAt(Instant lastActiveAt) { this.lastActiveAt = lastActiveAt; }
@@ -182,6 +188,10 @@ public class User {
     public Instant getSuspendedUntil() { return suspendedUntil; }
 
     public void setSuspendedUntil(Instant suspendedUntil) { this.suspendedUntil = suspendedUntil; }
+
+    public boolean isSuspendedAt(Instant now) {
+        return suspendedUntil != null && now.isBefore(suspendedUntil);
+    }
 
     @com.fasterxml.jackson.annotation.JsonIgnore
     public ObjectId getSuspensionReportId() { return suspensionReportId; }

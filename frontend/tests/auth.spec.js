@@ -20,6 +20,19 @@ const makeSessionToken = (expiresAt) => {
 
 /** @param {import('@playwright/test').Page} page */
 const mockMarketplace = async (page) => {
+  await page.route("**/api/v1/users/me", (route) =>
+    route.fulfill({
+      status: 200,
+      json: {
+        id: "buyer-1",
+        name: "Sample User",
+        email: "sample@augustana.edu",
+      },
+    }),
+  );
+  await page.route("**/api/v1/conversations", (route) =>
+    route.fulfill({ json: [] }),
+  );
   await page.route("**/api/v1/home", (route) => route.fulfill({ json: [] }));
   await page.route("**/api/v1/favorites", (route) =>
     route.fulfill({ json: [] }),
@@ -77,6 +90,38 @@ test.describe("Authentication", () => {
       await expect(page.getByText("Invalid email or password")).toBeVisible();
       await expect(page).toHaveURL("/login");
       await expect(page.getByRole("button", { name: "Log In" })).toBeEnabled();
+    });
+
+    test("suspended login shows remaining days and allows a later login", async ({ page }) => {
+      let suspended = true;
+      await page.route("**/api/v1/auth/login", (route) =>
+        route.fulfill(suspended
+          ? { status: 403, json: { code: "ACCOUNT_SUSPENDED", daysRemaining: 2 } }
+          : { json: { token: makeSessionToken(Math.floor(Date.now() / 1000) + 3600) } }),
+      );
+      await page.route("**/api/v1/users/me", (route) =>
+        route.fulfill({ json: { capabilities: ["MARKETPLACE"] } }),
+      );
+      await mockMarketplace(page);
+      await page.getByLabel("email").fill("sample@augustana.edu");
+      await page.getByLabel("password").fill("passwordsample");
+      await page.getByRole("button", { name: "Log In" }).click();
+
+      const dialog = page.getByRole("dialog", { name: "Account suspended" });
+      await expect(dialog).toContainText("2 more days or less");
+      await expect(dialog).toHaveCSS("border-radius", "12px");
+      await expect(dialog).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      const bounds = await dialog.boundingBox();
+      expect(bounds).not.toBeNull();
+      const viewport = page.viewportSize();
+      expect(Math.abs(bounds.x + bounds.width / 2 - viewport.width / 2)).toBeLessThan(2);
+      expect(Math.abs(bounds.y + bounds.height / 2 - viewport.height / 2)).toBeLessThan(2);
+      await expect(page).toHaveURL("/login");
+      expect(await page.evaluate(() => localStorage.getItem("token"))).toBeNull();
+      await dialog.getByRole("button", { name: "Close" }).click();
+      suspended = false;
+      await page.getByRole("button", { name: "Log In" }).click();
+      await expect(page).toHaveURL("/home");
     });
 
     test("login prevents another submission while waiting", async ({
@@ -349,9 +394,16 @@ test.describe("Authentication gaps", () => {
   test("login returns a verified user to the shared item they requested", async ({
     page,
   }) => {
-    const token = makeSessionToken(Math.floor(Date.now() / 1000) + 3600);
+const token = makeSessionToken(Math.floor(Date.now() / 1000) + 3600);
+    await mockMarketplace(page);
     await page.route("**/api/v1/auth/login", (route) =>
       route.fulfill({ json: { token } }),
+    );
+    await page.route("**/api/v1/home/shared-item/my-offer", (route) =>
+      route.fulfill({
+        status: 200,
+        json: null,
+      }),
     );
     await page.route("**/api/v1/home/shared-item", (route) =>
       route.fulfill({
@@ -366,14 +418,6 @@ test.describe("Authentication gaps", () => {
         },
       }),
     );
-    await page.route("**/api/v1/home", (route) => route.fulfill({ json: [] }));
-    await page.route("**/api/v1/favorites", (route) =>
-      route.fulfill({ json: [] }),
-    );
-    await page.route("**/api/v1/me/notifications/unread-count", (route) =>
-      route.fulfill({ json: { count: 0 } }),
-    );
-
     await page.goto("/items/shared-item?source=share#details");
     await expect(page).toHaveURL("/login");
     await page.getByLabel("email").fill("sample@augustana.edu");
@@ -393,7 +437,7 @@ test.describe("Authentication gaps", () => {
     await page.route("**/api/v1/auth/login", (route) =>
       route.fulfill({
         status: 403,
-        json: { message: "Account verification required." },
+        json: { message: "Please verify your email before logging in." },
       }),
     );
     await page.route("**/api/v1/home/shared-item", (route) => {
@@ -409,8 +453,11 @@ test.describe("Authentication gaps", () => {
     await page.getByLabel("Password", { exact: true }).fill("passwordsample");
     await page.getByRole("button", { name: "Log In", exact: true }).click();
 
-    await expect(page.getByRole("alert")).toHaveText("Invalid email or password.");
+    await expect(page.getByRole("alert")).toHaveText(
+      "Please verify your email before logging in.",
+    );
     await expect(page).toHaveURL("/login");
+    expect(await page.evaluate(() => localStorage.getItem("token"))).toBeNull();
     expect(listingRequests).toBe(0);
   });
 

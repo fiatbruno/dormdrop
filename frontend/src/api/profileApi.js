@@ -11,8 +11,20 @@ const endpoints = {
 };
 
 // Get logged-in user's profile
+export async function deleteMyAccount(confirmation) {
+  await api.delete(endpoints.profile, { data: { confirmation } });
+}
+
 export async function getProfile() {
   const { data } = await api.get(endpoints.profile);
+  return data;
+}
+
+export async function getSellerReviews(sellerId, page, signal) {
+  const { data } = await api.get("/users/" + encodeURIComponent(sellerId) + "/seller-reviews", {
+    params: { page },
+    signal,
+  });
   return data;
 }
 
@@ -20,6 +32,14 @@ export async function getProfile() {
 export async function saveProfile(profile) {
   const { data, status } = await api.put(endpoints.profile, profile);
   return status === 204 ? null : data;
+}
+
+export async function uploadProfilePicture(file) {
+  const body = new FormData();
+  body.append("file", file);
+  const { data } = await api.put(`${endpoints.profile}/profile-picture`, body);
+  if (!data?.profilePictureUrl) throw new Error("The server did not return a photo.");
+  return data.profilePictureUrl;
 }
 
 // Get the logged-in user's listings

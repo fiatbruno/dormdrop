@@ -27,15 +27,16 @@
 .item-page button.item-primary { width: 100%; color: #fff; background: #194278; border-color: #194278; }
 .item-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .item-actions button:disabled { color: #687b95; background: #f5f7fa; }
-.item-page button.item-share-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 14px; background: #fff; color: #194278; border: 1px solid #dce4ed; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-.item-page button.item-share-button:hover:enabled { background: #edf4fa; }
-.item-share-button svg { flex-shrink: 0; }
+.item-page .item-actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 10px 14px; background: #fff; color: #194278; border: 1px solid #dce4ed; border-radius: 6px; font-size: 12px; font-weight: 400; line-height: 1.4; cursor: pointer; }
+.item-page .item-actions > button:hover:enabled { background: #edf4fa; }
+.item-share-button svg { width: 16px; height: 16px; flex-shrink: 0; }
 .item-feedback { font-size: 11px; line-height: 1.5; margin-top: 8px; }
 .item-feedback:empty { display: none; }
 .item-seller { border: 1px solid #dce4ed; border-radius: 9px; padding: 18px; margin-top: 28px; background: #f9f8f6; }
 .item-seller-heading { display: flex; gap: 12px; align-items: center; margin-bottom: 24px; }
 .item-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #edf4fa; flex-shrink: 0; }
 .item-seller > p { font-size: 11px; line-height: 1.6; }
+.item-seller-reviews { display: inline-block; margin-top: 12px; color: #194278; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .item-safety { margin-top: 22px; font-size: 10px; line-height: 1.5; color: #657b9b; }
 .item-page button.item-report { padding-left: 0; border: 0; font-size: 10px; margin-top: 12px; color: #657b9b; }
 .item-about { grid-column: 1; grid-row: 2; min-width: 0; }
@@ -48,7 +49,10 @@
 .item-related { margin-top: 36px; }
 .item-related h2 { font-size: 22px; margin: 0 0 16px; }
 .item-related-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.item-related .product-card { box-shadow: none; border-color: #dce4ed; }
+.item-related-state { color: #526278; font-size: 14px; line-height: 1.5; }
+.item-related-state button { margin-top: 8px; }
+.item-related .product-card { box-shadow: none; border-color: #e1e5ea; border-radius: 12px; background: #f9f8f6; }
+.item-related .product-card__body { padding: 14px 16px 16px; }
 .item-related .product-card__media { aspect-ratio: 2.5; }
 .item-related .product-card__category, .item-related .product-card__body > p { display: none; }
 .item-related .product-card h3 { margin: 0; font-size: 13px; }
@@ -65,7 +69,7 @@
   .item-related-grid { grid-template-columns: 1fr; }
   .item-related .product-card__media { aspect-ratio: 2; }
   .item-about dl div { grid-template-columns: 95px minmax(0, 1fr); }
-  .item-page button.item-share-button { padding: 10px 12px; font-size: 12px; gap: 8px; }
+  .item-page .item-actions > button { padding: 10px 12px; }
 }
 .item-page button.item-make-offer { margin-top: 10px; }
 .item-offer-form { display: grid; gap: 10px; margin-top: 12px; padding: 16px; border: 1px solid #dce4ed; border-radius: 8px; background: #f9f8f6; }
@@ -78,3 +82,45 @@
 .item-offer-form > a { font-size: 12px; }
 .item-offer-form__actions { display: flex; justify-content: flex-end; gap: 8px; }
 .item-offer-form__actions button[type="submit"] { color: #fff; background: #194278; border-color: #194278; }
+
+.item-photo:has(.listing-gallery) {
+  aspect-ratio: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+}
+.item-photo > .listing-gallery { width: 100%; }
+.item-photo .item-gallery-image {
+  display: block;
+  width: 100%;
+  height: clamp(260px, 42vw, 480px);
+  padding: 12px;
+  object-fit: contain;
+  object-position: center;
+  background: #fff;
+}
+.item-photo .item-photo-placeholder {
+  height: clamp(260px, 42vw, 480px);
+  background: #f8fafc;
+}
+.item-photo .photo-navigation {
+  gap: 18px;
+  padding: 12px 16px;
+  border-top: 1px solid #edf0f4;
+  background: #fff;
+}
+.item-photo .photo-navigation span {
+  min-width: 42px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.item-photo .photo-navigation button {
+  width: 36px;
+  min-height: 34px;
+  padding: 0;
+  font-size: 20px;
+}
+@media (max-width: 600px) {
+  .item-photo .item-gallery-image,
+  .item-photo .item-photo-placeholder { height: 300px; }
+}
