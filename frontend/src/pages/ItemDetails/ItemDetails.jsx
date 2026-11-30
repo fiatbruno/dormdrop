@@ -58,7 +58,9 @@ function ItemDetailsContent({ id }) {
       navigate(`/messages/${conversation.id}`);
     } catch (err) {
       setActionError(
-        err.response?.status === 409
+        err.response?.data?.code === "MESSAGING_BLOCKED"
+          ? err.response.data.message
+          : err.response?.status === 409
           ? "This listing has no seller to contact."
           : "Could not start the conversation. Please try again.",
       );

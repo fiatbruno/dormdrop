@@ -9,6 +9,8 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.time.Instant;
 
@@ -43,6 +45,10 @@ public class UserRepository {
 
     public Optional<User> findById(ObjectId id) {
         return Optional.ofNullable(mongoTemplate.findById(id, User.class));
+    }
+
+    public List<User> findAllById(Collection<ObjectId> ids) {
+        return mongoTemplate.find(Query.query(Criteria.where("_id").in(ids)), User.class);
     }
 
     public boolean emailExists(String email) {
