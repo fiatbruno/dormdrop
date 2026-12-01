@@ -33,11 +33,23 @@ const unsupported = () => {
   );
 };
 
-export const getAdminUserDetails = unsupported;
+export async function getAdminUserDetails(id) {
+  const { data } = await api.get(`/admin/users/${encodeURIComponent(id)}`);
+  return data;
+}
+
+export async function deleteAdminUser(id, request) {
+  const { data } = await api.delete(`/admin/users/${encodeURIComponent(id)}`, { data: request });
+  return data;
+}
 export const getAdminUserListings = unsupported;
 export const getModerationHistory = unsupported;
 export const getAdminNotes = unsupported;
 export const addAdminNote = unsupported;
-export const sendPolicyWarning = unsupported;
-export const suspendAdminUser = unsupported;
+export async function sendPolicyWarning(id, request) {
+  await api.post(`/admin/users/${encodeURIComponent(id)}/warnings`, request);
+}
+export async function suspendAdminUser(id, request) {
+  await api.post(`/admin/users/${encodeURIComponent(id)}/suspensions`, request);
+}
 export const getAdminListingDetails = unsupported;
