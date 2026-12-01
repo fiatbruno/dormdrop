@@ -10,14 +10,7 @@ import {
 } from "../../api/reportsApi";
 import "./AdminMessageReports.css";
 
-const POLICY_REASONS = [
-  "Safe exchanges and payment requests",
-  "Respectful communication",
-  "Accurate listings",
-  "Prohibited items",
-  "Repeated marketplace policy violations",
-  "Other",
-];
+import { POLICY_REASONS, SUSPENSION_DAYS, WARNING_REASONS } from "./moderationOptions";
 
 function formattedDate(value) {
   const date = new Date(value);
@@ -384,7 +377,7 @@ export default function AdminMessageReports() {
                       setDurationDays(event.target.value);
                       setActionError("");
                     }} required>
-                      {[1, 3, 7, 14, 30].map((days) => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}
+                      {SUSPENSION_DAYS.map((days) => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}
                     </select>
                   </label>
                 )}
@@ -394,7 +387,7 @@ export default function AdminMessageReports() {
                     setActionError("");
                   }} required>
                   <option value="">Select a reason</option>
-                  {POLICY_REASONS.map((reason) => <option key={reason}>{reason}</option>)}
+                  {(dialog === "warning" ? WARNING_REASONS : POLICY_REASONS).map((reason) => <option key={reason}>{reason}</option>)}
                   </select>
                 </label>
                 <label>{dialog === "warning" ? "Warning message *" : "Message to the member *"}

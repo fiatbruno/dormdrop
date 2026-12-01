@@ -29,6 +29,7 @@ import MyReports from "./pages/MyReports/MyReports";
 import StaffReports from "./pages/StaffReports/StaffReports";
 
 import AdminUsers from "./pages/Admin/AdminUsers";
+import AdminUserDetails from "./pages/Admin/AdminUserDetails";
 import AdminMessageReports from "./pages/Admin/AdminMessageReports";
 
 import ForgotPassword from "./pages/ForgotPassword/ForgotPassword";
@@ -144,6 +145,10 @@ const router = createBrowserRouter([
       {
         path: "/admin/users",
         element: <AdminUsers />,
+      },
+      {
+        path: "/admin/users/:userId",
+        element: <AdminUserDetails />,
       },
     ],
   },
