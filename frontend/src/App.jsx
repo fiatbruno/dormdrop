@@ -30,6 +30,7 @@ import StaffReports from "./pages/StaffReports/StaffReports";
 
 import AdminUsers from "./pages/Admin/AdminUsers";
 import AdminMessageReports from "./pages/Admin/AdminMessageReports";
+import AdminStatistics from "./pages/Admin/AdminStatistics";
 
 import ForgotPassword from "./pages/ForgotPassword/ForgotPassword";
 import CheckYourInbox from "./pages/CheckYourInbox/CheckYourInbox";
@@ -133,6 +134,10 @@ const router = createBrowserRouter([
   {
     element: <AdminProtectedRoute />,
     children: [
+      {
+        path: "/admin/statistics",
+        element: <AdminStatistics />,
+      },
       {
         path: "/admin/message-reports",
         element: <AdminMessageReports />,

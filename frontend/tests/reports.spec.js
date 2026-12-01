@@ -64,6 +64,38 @@ function queuePage(items = [], total = items.length, totalPages = 1, page = 0) {
   return { items, total, page, size: 20, totalPages };
 }
 
+test("reports queue sends search, reason, priority, status and sort before pagination", async ({ page }) => {
+  await loginAsStaff(page, { role: "ADMIN" });
+  let requests = [];
+  await page.route("**/api/v1/admin/reports**", (route) => {
+    requests.push(new URL(route.request().url()).searchParams);
+    return route.fulfill({ json: queuePage([{
+      caseId: "case-1", referenceNumber: "RPT-1", listingTitle: "Campus bike",
+      sellerName: "Sam Seller", reasons: ["SUSPECTED_SCAM"], priority: "HIGH",
+      status: "OPEN", reportCount: 2,
+    }], 21, 2) });
+  });
+  await page.goto("/staff/reports");
+  await expect(page.getByRole("heading", { name: "Reports queue" })).toBeVisible();
+  await expect(page.getByText("Campus bike", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Review →" })).toHaveAttribute("href", "/staff/reports/case-1");
+  await expect(page.getByRole("link", { name: "Review message report" })).toHaveAttribute("href", "/admin/message-reports");
+  await page.getByLabel("Search by listing, seller or report ID").fill("bike");
+  await page.getByLabel("Reason").selectOption("SUSPECTED_SCAM");
+  await page.getByLabel("Priority").selectOption("HIGH");
+  await page.getByLabel("Sort").selectOption("oldest");
+  await page.getByRole("button", { name: "In review" }).click();
+  await expect.poll(() => requests.at(-1)?.toString()).toContain("status=IN_REVIEW");
+  expect(requests.at(-1)?.get("q")).toBe("bike");
+  expect(requests.at(-1)?.get("reason")).toBe("SUSPECTED_SCAM");
+  expect(requests.at(-1)?.get("priority")).toBe("HIGH");
+  expect(requests.at(-1)?.get("sort")).toBe("oldest");
+  await page.getByRole("button", { name: "Next →" }).click();
+  await expect.poll(() => requests.at(-1)?.get("page")).toBe("1");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByLabel("Reason")).toBeVisible();
+});
+
 function caseDetail(overrides = {}) {
   const base = {
     caseSummary: {

@@ -95,6 +95,25 @@ MongoDB evaluates the substring search along with the existing filters and
 sort. Case-insensitive substring matching can require scanning candidates;
 inspect query plans on representative data before adding indexes.
 
+### Admin marketplace statistics
+
+The overview also reports `verifiedMembers`: accounts whose `emailVerified` flag
+is true. This is separate from the total registered user count.
+
+The staff report queue accepts `q` (literal, case-insensitive listing title,
+seller name, case reference, or exact case/listing/report ID), `reason`, `status`,
+`priority`, and `sort` (`newest` or `oldest`). Filters are applied before
+pagination. Listing and seller details are from retained report snapshots.
+
+`GET /api/v1/admin/statistics` requires the `VIEW_MEMBER_DIRECTORY`
+capability and returns `totalRegisteredUsers`, `availableListings`, and
+`completedTransactions`. Registered users includes all existing accounts,
+including unverified accounts. Available listings have AVAILABLE or legacy
+missing status and are not hidden by their seller or moderation. Completed
+transactions count buyer-confirmed receipt records in `completedTransactions`;
+an accepted offer, confirmed pickup, or a seller marking an item sold alone
+does not create such a record. Each completed offer is counted once.
+
 ### Backend tests and CI
 
 Listing-review hides and account-suspension holds are tracked independently.
