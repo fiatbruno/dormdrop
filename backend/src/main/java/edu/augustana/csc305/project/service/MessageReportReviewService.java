@@ -6,6 +6,8 @@ import edu.augustana.csc305.project.dto.MessageReportDtos;
 import edu.augustana.csc305.project.model.*;
 import edu.augustana.csc305.project.repository.*;
 import org.bson.types.ObjectId;
+import edu.augustana.csc305.project.security.PermissionPolicy.Capability;
+import edu.augustana.csc305.project.security.StaffAccess;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.*;
@@ -130,27 +132,7 @@ public class MessageReportReviewService {
             Instant expiresAt = now.plusSeconds(request.durationDays() * 24L * 60L * 60L);
             changeStatus(report, "SUSPENDED");
 
-            if (member.getSuspensionReportId() != null) {
-                mongo.updateMulti(Query.query(Criteria.where("ownerId").is(member.getId())
-                                .and("accountSuspensionId").is(member.getSuspensionReportId())),
-                        new Update().set("accountSuspensionId", report.id()).inc("version", 1L), Listing.class);
-            }
-            Update userUpdate = new Update().set("suspendedUntil", expiresAt)
-                    .set("suspensionReportId", report.id());
-            mongo.updateFirst(Query.query(Criteria.where("_id").is(member.getId())), userUpdate, User.class);
-            Query activeVisible = Query.query(Criteria.where("ownerId").is(member.getId())
-                    .and("moderationVisibility").in("VISIBLE", null))
-                    .addCriteria(activeListingCriteria());
-            Update hide = new Update().set("moderationVisibility", ModerationTypes.Visibility.HIDDEN)
-                    .set("accountSuspensionId", report.id()).inc("version", 1L);
-            long hiddenListings = mongo.updateMulti(activeVisible, hide, Listing.class).getModifiedCount();
-            Query reportHidden = Query.query(Criteria.where("ownerId").is(member.getId())
-                    .and("moderationVisibility").is(ModerationTypes.Visibility.HIDDEN)
-                    .and("temporaryHideCaseId").ne(null)
-                    .and("accountSuspensionId").is(null))
-                    .addCriteria(activeListingCriteria());
-            mongo.updateMulti(reportHidden, new Update().set("accountSuspensionId", report.id())
-                    .inc("version", 1L), Listing.class);
+            long hiddenListings = applySuspension(member, report.id(), expiresAt);
 
             actions.save(new MessageReportAction(new ObjectId(), report.id(), actor.getId(), actor.getName(),
                     MessageReportAction.Type.ACCOUNT_SUSPENDED, request.message().strip(),
@@ -161,6 +143,80 @@ public class MessageReportReviewService {
         });
     }
 
+    public void warnAccount(ObjectId id, WarningRequest request, Authentication auth) {
+        transactions.executeWithoutResult(tx -> {
+            User actor = accountActionAdmin(auth, id, Capability.ISSUE_WARNINGS);
+            User member = accountMember(id);
+            ObjectId actionId = new ObjectId();
+            Instant now = Instant.now();
+            mongo.insert(new AdminAccountAction(actionId, id, actor.getId(), "WARNING_SENT",
+                    request.policyReason().strip(), request.message().strip(), now));
+            enqueueNotice(member, "admin-account:" + actionId, request.message().strip(),
+                    PrivateNotification.Status.POLICY_WARNING, request.policyReason().strip(), now);
+        });
+    }
+
+    public void suspendAccount(ObjectId id, SuspensionRequest request, Authentication auth) {
+        transactions.executeWithoutResult(tx -> {
+            User actor = accountActionAdmin(auth, id, Capability.MANAGE_SUSPENSIONS);
+            User member = accountMember(id);
+            Instant now = Instant.now();
+            if (member.isSuspendedAt(now)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "This account is already suspended.");
+            }
+            ObjectId actionId = new ObjectId();
+            Instant expiresAt = now.plusSeconds(request.durationDays() * 86400L);
+            applySuspension(member, actionId, expiresAt);
+            mongo.insert(new AdminAccountAction(actionId, id, actor.getId(), "SUSPENDED",
+                    request.policyReason().strip(), request.message().strip(), now));
+            enqueueNotice(member, "admin-account:" + actionId, request.message().strip(),
+                    PrivateNotification.Status.ACCOUNT_SUSPENDED, request.policyReason().strip(), now);
+        });
+    }
+
+    private User accountActionAdmin(Authentication auth, ObjectId targetId,
+                                    Capability capability) {
+        User admin = new StaffAccess(users).require(auth, capability);
+        if (admin.getRole() != UserRole.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Administrator access is required.");
+        }
+        if (targetId.equals(admin.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot take this action on your own account.");
+        }
+        return admin;
+    }
+
+    private User accountMember(ObjectId id) {
+        return users.findById(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found."));
+    }
+
+    private long applySuspension(User member, ObjectId suspensionId, Instant expiresAt) {
+        if (member.getSuspensionReportId() != null) {
+            mongo.updateMulti(Query.query(Criteria.where("ownerId").is(member.getId())
+                            .and("accountSuspensionId").is(member.getSuspensionReportId())),
+                    new Update().set("accountSuspensionId", suspensionId).inc("version", 1L), Listing.class);
+        }
+        Update userUpdate = new Update().set("suspendedUntil", expiresAt)
+                .set("suspensionReportId", suspensionId);
+        mongo.updateFirst(Query.query(Criteria.where("_id").is(member.getId())), userUpdate, User.class);
+        Query activeVisible = Query.query(Criteria.where("ownerId").is(member.getId())
+                .and("moderationVisibility").in("VISIBLE", null))
+                .addCriteria(activeListingCriteria());
+        Update hide = new Update().set("moderationVisibility", ModerationTypes.Visibility.HIDDEN)
+                .set("accountSuspensionId", suspensionId).inc("version", 1L);
+        long hiddenListings = mongo.updateMulti(activeVisible, hide, Listing.class).getModifiedCount();
+        Query reportHidden = Query.query(Criteria.where("ownerId").is(member.getId())
+                .and("moderationVisibility").is(ModerationTypes.Visibility.HIDDEN)
+                .and("temporaryHideCaseId").ne(null)
+                .and("accountSuspensionId").is(null))
+                .addCriteria(activeListingCriteria());
+        mongo.updateMulti(reportHidden, new Update().set("accountSuspensionId", suspensionId)
+                .inc("version", 1L), Listing.class);
+
+        return hiddenListings;
+    }
+
     private Criteria activeListingCriteria() {
         return new Criteria().orOperator(
                 Criteria.where("status").in(ListingStatus.AVAILABLE, ListingStatus.RESERVED),
@@ -169,11 +225,16 @@ public class MessageReportReviewService {
 
     private void enqueueNotice(User member, MessageReport report, String message,
                                PrivateNotification.Status state, String reason, Instant createdAt) {
+        enqueueNotice(member, "message-report:" + report.id().toHexString(), message, state, reason, createdAt);
+    }
+
+    private void enqueueNotice(User member, String actionKey, String message,
+                               PrivateNotification.Status state, String reason, Instant createdAt) {
         ObjectId eventId = new ObjectId();
         PrivateNotification.Payload payload = new PrivateNotification.Payload(
                 message, state, null, reason, null, "/notifications");
         mongo.insert(new NotificationOutboxEvent(
-                eventId, "message-report:" + report.id().toHexString() + ":" + state.name(),
+                eventId, actionKey + ":" + state.name(),
                 member.getId(), PrivateNotification.Type.MODERATION_NOTICE, null, null,
                 payload, createdAt, "PENDING"));
     }
