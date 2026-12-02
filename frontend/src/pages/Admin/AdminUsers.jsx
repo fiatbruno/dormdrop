@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   ChevronLeft,
   ChevronRight,
@@ -13,9 +14,10 @@ import "./AdminUsers.css";
 const PAGE_SIZE = 20;
 
 export default function AdminUsers() {
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(0);
+  const { state } = useLocation();
+  const [search, setSearch] = useState(state?.returnSearch ?? "");
+  const [query, setQuery] = useState(state?.returnSearch ?? "");
+  const [page, setPage] = useState(state?.returnPage ?? 0);
   const [reload, setReload] = useState(0);
 
   const [result, setResult] = useState({
@@ -29,13 +31,14 @@ export default function AdminUsers() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (search.trim() === query) return;
     const timer = setTimeout(() => {
       setQuery(search.trim());
       setPage(0);
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, query]);
 
   useEffect(() => {
     let active = true;
@@ -52,7 +55,11 @@ export default function AdminUsers() {
     })
       .then((data) => {
         if (active) {
-          setResult(data);
+          if (page > 0 && page >= data.totalPages) {
+            setPage(Math.max(0, data.totalPages - 1));
+          } else {
+            setResult(data);
+          }
         }
       })
       .catch((err) => {
@@ -164,12 +171,13 @@ export default function AdminUsers() {
                         <th>Verification</th>
                         <th>Login activity</th>
                         <th>Role</th>
+                        <th>Action</th>
                       </tr>
                     </thead>
 
                     <tbody>
                       {result.items.map((user) => (
-                        <tr key={user.id}>
+                        <tr key={user.userCode || user.id}>
                           <td>
                             <div className="community-member-name">
                               <span>
@@ -178,7 +186,7 @@ export default function AdminUsers() {
                               </span>
 
                               <span className="community-member-id">
-                                {" "}· {user.id}
+                                {" "}· {user.userCode || user.id}
                               </span>
                             </div>
                           </td>
@@ -207,6 +215,15 @@ export default function AdminUsers() {
                             {user.role || "—"}
                           </td>
 
+                          <td>
+                            <Link
+                              className="admin-back-link"
+                              to={`/admin/users/${encodeURIComponent(user.id)}`}
+                              state={{ returnSearch: query, returnPage: page }}
+                            >
+                              View user →
+                            </Link>
+                          </td>
                         </tr>
                       ))}
                     </tbody>

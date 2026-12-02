@@ -611,3 +611,63 @@
 }
 
 }
+
+.admin-account-detail { padding: 24px 32px; }
+.admin-account-facts { display: grid; grid-template-columns: minmax(100px, 1fr) 3fr; gap: 12px; margin: 16px 0 0; font-size: 14px; }
+.admin-account-facts dt, .admin-account-history p { color: #596b82; }
+.admin-account-facts dd { margin: 0; overflow-wrap: anywhere; }
+.admin-account-history ul { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.admin-account-history li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; border-radius: 8px; background: #f7f6f4; }
+.admin-account-history li > :last-child { margin-left: auto; }
+.admin-account-listing-image { width: 70px; height: 60px; object-fit: cover; border-radius: 6px; }
+.admin-actions-card button:disabled { opacity: .55; cursor: not-allowed; }
+.admin-account-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(600px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid #ecedf0;
+  border-radius: 12px;
+  background: #fff;
+  color: #0b2255;
+}
+.admin-account-dialog::backdrop { background: rgb(11 34 85 / 45%); }
+.admin-account-dialog form { display: grid; gap: 20px; padding: clamp(18px, 5vw, 32px); }
+.admin-account-dialog h2 { margin: 0; font: 700 28px/36px var(--heading, sans-serif); }
+.admin-account-dialog p { margin: 0; font-size: 14px; line-height: 22px; color: #596b82; overflow-wrap: anywhere; }
+.admin-account-warning { padding: 16px; background: #fef0ef; border-radius: 8px; }
+.admin-account-warning strong { color: #b42318; font-size: 14px; font-weight: 500; }
+.admin-account-warning p { margin-top: 8px; font-size: 12px; line-height: 18px; }
+.admin-account-dialog label { display: grid; gap: 8px; font-size: 14px; font-weight: 500; }
+.admin-account-dialog :is(input, select, textarea) {
+  width: 100%; min-height: 48px; padding: 12px; border: 1px solid #ccd5e0; border-radius: 8px;
+  background: #fff; color: #0b2255; font: inherit; font-weight: 400;
+}
+.admin-account-dialog-actions { display: grid; grid-template-columns: 1fr 1.89fr; gap: 16px; }
+.admin-account-dialog-actions button { min-height: 44px; border: 1px solid #ccd5e0; border-radius: 8px; color: #134074; background: #fff; font-weight: 600; }
+.admin-account-dialog-actions .danger { border-color: #b42318; color: #fff; background: #b42318; }
+.admin-account-dialog-actions .primary { border-color: #134074; color: #fff; background: #134074; }
+.admin-account-dialog-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.admin-account-detail .admin-account-error, .admin-account-dialog .admin-account-error { color: #b42318; }
+@media (max-width: 640px) { .admin-account-detail { padding: 16px; } }
+/* User management uses the compact two-column spacing from the admin design. */
+.admin-page:has(.admin-account-detail) { background: #f7f6f4; }
+.admin-page:has(.admin-account-detail) .admin-content { padding: 28px 26px 48px; }
+.admin-account-detail { padding: 0; }
+.admin-account-detail .admin-page-heading { margin-bottom: 20px; }
+.admin-account-detail .admin-dashboard-grid { grid-template-columns: minmax(0, 1.57fr) minmax(240px, 1fr); }
+.admin-account-detail .admin-account-facts { font-size: 13px; grid-template-columns: 118px minmax(0, 1fr); gap: 12px 8px; }
+.admin-account-detail .admin-actions-card button { min-height: 42px; }
+.admin-account-detail .admin-actions-card small { margin: 4px 0 14px; }
+.admin-account-detail .admin-account-history a { color: #134074; }
+.admin-account-detail .admin-account-history a:hover { text-decoration: underline; }
+.admin-account-detail .admin-account-history li > span { color: #596b82; font-size: 12px; }
+.admin-account-detail .admin-status.suspended { background: #fef0ef; color: #9e2117; }
+.admin-account-detail .admin-status.unverified { background: #edf4fa; color: #134074; }
+@media (max-width: 800px) {
+  .admin-page:has(.admin-account-detail) .admin-content { padding: 20px 16px 32px; }
+  .admin-account-detail .admin-dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.admin-account-history .admin-direct-actions { margin-bottom: 12px; }
