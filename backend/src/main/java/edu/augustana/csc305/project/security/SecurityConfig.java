@@ -65,6 +65,8 @@ public class SecurityConfig {
                         .access(requires(PermissionPolicy.Capability.DECIDE_APPEALS))
                         .requestMatchers("/api/v1/admin/users/**", "/api/v1/admin/users")
                         .access(requires(PermissionPolicy.Capability.VIEW_MEMBER_DIRECTORY))
+                        .requestMatchers("/api/v1/admin/statistics/**", "/api/v1/admin/statistics")
+                        .access(requires(PermissionPolicy.Capability.VIEW_MEMBER_DIRECTORY))
                         .requestMatchers("/api/v1/admin/activity/**", "/api/v1/admin/activity")
                         .access(requires(PermissionPolicy.Capability.VIEW_CAMPUS_ACTIVITY))
                         .requestMatchers("/api/v1/admin/message-reports/**", "/api/v1/admin/message-reports")

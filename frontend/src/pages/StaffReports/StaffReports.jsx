@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Search, ShieldCheck } from "lucide-react";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import AdminLayout from "../../components/AdminLayout/AdminLayout";
@@ -18,6 +19,7 @@ import "./StaffReports.css";
 const PAGE_SIZE = 20;
 const STATUS_FILTERS = ["", "OPEN", "IN_REVIEW", "RESOLVED"];
 const PRIORITY_FILTERS = ["", "LOW", "MEDIUM", "HIGH"];
+const REASONS = ["SUSPECTED_SCAM", "INAPPROPRIATE_CONTENT", "MISLEADING_INFORMATION", "PROHIBITED_ITEM", "OTHER"];
 const DECISION_ACTIONS = ["KEEP", "HIDE", "REMOVE"];
 
 function readable(value) {
@@ -116,10 +118,16 @@ function StaffSnapshotMedia({ caseId, snapshot, onPermissionLoss }) {
 export default function StaffReports() {
   const { caseId } = useParams();
   const { token } = useAuth();
-  return <StaffReportsProfile key={token || "signed-out"} caseId={caseId} />;
+  const [params] = useSearchParams();
+  const status = params.get("status");
+  const priority = params.get("priority");
+  const initialStatus = caseId || status === "all" ? "" : STATUS_FILTERS.slice(1).includes(status) ? status : "OPEN";
+  const initialPriority = PRIORITY_FILTERS.includes(priority) ? priority : "";
+  return <StaffReportsProfile key={token || "signed-out"} caseId={caseId}
+    initialStatus={initialStatus} initialPriority={initialPriority} />;
 }
 
-function StaffReportsProfile({ caseId }) {
+function StaffReportsProfile({ caseId, initialStatus, initialPriority }) {
   const [profile, setProfile] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [profileError, setProfileError] = useState("");
@@ -188,15 +196,19 @@ function StaffReportsProfile({ caseId }) {
     );
   }
   return (
-    <StaffReportsContent caseId={caseId} staff={staff} />
+    <StaffReportsContent key={`${initialStatus}:${initialPriority}`} caseId={caseId} staff={staff}
+      initialStatus={initialStatus} initialPriority={initialPriority} />
   );
 }
 
-function StaffReportsContent({ caseId, staff }) {
+function StaffReportsContent({ caseId, staff, initialStatus, initialPriority }) {
   const [queue, setQueue] = useState(null);
   const [caseDetail, setCaseDetail] = useState(null);
-  const [statusFilter, setStatusFilter] = useState("");
-  const [priorityFilter, setPriorityFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
+  const [priorityFilter, setPriorityFilter] = useState(initialPriority);
+  const [reasonFilter, setReasonFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(0);
   const [loadingQueue, setLoadingQueue] = useState(staff.canReview);
   const [loadingCase, setLoadingCase] = useState(
@@ -215,6 +227,7 @@ function StaffReportsContent({ caseId, staff }) {
   const [decisionNotice, setDecisionNotice] = useState("");
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const permissionLostRef = useRef(false);
+  const queueRequestRef = useRef(0);
 
   const clearPrivateData = useCallback(() => {
     permissionLostRef.current = true;
@@ -233,29 +246,36 @@ function StaffReportsContent({ caseId, staff }) {
 
   const loadQueue = useCallback(async () => {
     if (!staff.canReview) return;
+    const request = ++queueRequestRef.current;
     setLoadingQueue(true);
     setQueueError("");
     try {
       const result = await getStaffReportQueue({
         status: statusFilter || undefined,
         priority: priorityFilter || undefined,
+        reason: reasonFilter || undefined,
+        q: search.trim() || undefined,
+        sort,
         page,
         size: PAGE_SIZE,
       });
-      if (!permissionLostRef.current) setQueue(result);
+      if (!permissionLostRef.current && request === queueRequestRef.current) setQueue(result);
     } catch (error) {
       if ([401, 403].includes(error.response?.status)) {
         clearPrivateData();
-      } else {
+      } else if (request === queueRequestRef.current) {
         setQueueError("Couldn't load report cases. Please try again.");
       }
     } finally {
-      setLoadingQueue(false);
+      if (request === queueRequestRef.current) setLoadingQueue(false);
     }
   }, [
     clearPrivateData,
     page,
     priorityFilter,
+    reasonFilter,
+    search,
+    sort,
     staff.canReview,
     statusFilter,
   ]);
@@ -388,6 +408,35 @@ function StaffReportsContent({ caseId, staff }) {
 
   const summary = caseDetail?.caseSummary;
   const totalPages = Number(queue?.totalPages) || 0;
+  if (!caseId && staff.canReview && !permissionLost) {
+    return (
+      <AdminLayout breadcrumb="Admin / Reports" showSearch={false} showUsers={staff.canManageUsers}>
+        <div className="reports-queue-page">
+          <header className="reports-queue-header"><div><h1>Reports queue</h1><p>One case per listing. Related reports stay together for a complete review.</p></div>{staff.canManageUsers && <Link to="/admin/message-reports">Review message report</Link>}</header>
+          <nav className="reports-queue-tabs" aria-label="Report status">
+            {[["OPEN", "Open"], ["IN_REVIEW", "In review"], ["RESOLVED", "Resolved"], ["", "All reports"]].map(([value, label]) => (
+              <button key={label} type="button" className={statusFilter === value ? "selected" : ""} aria-pressed={statusFilter === value} onClick={() => { setPage(0); setStatusFilter(value); }}>{label}</button>
+            ))}
+          </nav>
+          <div className="reports-queue-filters">
+            <label className="reports-queue-search"><Search size={16} /><input type="search" aria-label="Search by listing, seller or report ID" placeholder="Search by listing, seller or report ID" maxLength={200} value={search} onChange={(event) => { setPage(0); setSearch(event.target.value); }} /></label>
+            <select aria-label="Reason" value={reasonFilter} onChange={(event) => { setPage(0); setReasonFilter(event.target.value); }}><option value="">All reasons</option>{REASONS.map((reason) => <option key={reason} value={reason}>{readable(reason)}</option>)}</select>
+            <select aria-label="Priority" value={priorityFilter} onChange={(event) => { setPage(0); setPriorityFilter(event.target.value); }}><option value="">Priority: all</option>{PRIORITY_FILTERS.filter(Boolean).map((priority) => <option key={priority} value={priority}>{readable(priority)}</option>)}</select>
+            <select aria-label="Sort" value={sort} onChange={(event) => { setPage(0); setSort(event.target.value); }}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+          </div>
+          <div className="reports-queue-banner"><ShieldCheck size={18} /><div><strong>Report volume is a signal for review</strong><p>A report does not automatically remove a listing. Reporter identities stay private.</p></div></div>
+          <section className="reports-queue-table"><h2>{statusFilter === "OPEN" ? "Open cases" : statusFilter === "IN_REVIEW" ? "Cases in review" : statusFilter === "RESOLVED" ? "Resolved cases" : "All cases"}</h2>
+            {queueError ? <div className="staff-reports-error" role="alert"><p>{queueError}</p><button type="button" onClick={loadQueue}>Retry</button></div> : loadingQueue ? <p className="staff-reports-state" role="status">Loading report queue…</p> : queue?.items?.length ? (
+              <div className="reports-queue-scroll"><table><thead><tr><th>Listing / case ID</th><th>Seller</th><th>Reason</th><th>Priority</th><th>Status / age</th><th>Action</th></tr></thead><tbody>
+                {queue.items.map((item) => <tr key={item.caseId}><td>{item.listingTitle || "Listing unavailable"} · {item.referenceNumber || item.caseId}</td><td>{item.sellerName || "Unavailable"}</td><td>{item.reasons?.map(readable).join(", ") || "Unavailable"}</td><td className={item.priority === "HIGH" ? "reports-queue-high" : ""}>{readable(item.priority)}</td><td>{readable(item.status)}{item.createdAt ? ` · ${formattedDate(item.createdAt)}` : ""}</td><td><Link to={`/staff/reports/${encodeURIComponent(item.caseId)}`}>Review →</Link></td></tr>)}
+              </tbody></table></div>
+            ) : <p className="staff-reports-state">No report cases found.</p>}
+            {!loadingQueue && !queueError && queue && <footer><span>Showing {queue.items.length ? page * PAGE_SIZE + 1 : 0}–{page * PAGE_SIZE + queue.items.length} of {queue.total} cases</span><nav aria-label="Case pages"><button type="button" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>← Previous</button><span>Page {page + 1} of {Math.max(totalPages, 1)}</span><button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage((value) => value + 1)}>Next →</button></nav></footer>}
+          </section>
+        </div>
+      </AdminLayout>
+    );
+  }
   const content = (
       <div className="staff-reports-page">
         <p className="staff-reports-eyebrow">Moderation workspace</p>

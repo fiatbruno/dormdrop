@@ -2,16 +2,21 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 
-import { Flag, MessageSquareWarning, Users, Search, Menu, X, ArrowUpRight } from "lucide-react";
+import { Flag, MessageSquareWarning, Users, LayoutGrid, Search, Menu, X } from "lucide-react";
 
 import AdminLogout from "../AdminLogout";
-import logo from "../../assets/Logo.png";
 import "../../pages/Admin/AdminUserDetails.css";
 import "./AdminLayout.css";
 
 const navigation = [
   {
-    label: "Reported listings",
+    label: "Overview",
+    icon: LayoutGrid,
+    to: "/admin/statistics",
+    requiresAdmin: true,
+  },
+  {
+    label: "Reports",
     icon: Flag,
     to: "/staff/reports",
   },
@@ -21,9 +26,10 @@ const navigation = [
     to: "/admin/message-reports",
   },
   {
-    label: "Community members",
+    label: "Users",
     icon: Users,
     to: "/admin/users",
+    requiresAdmin: true,
   },
 ];
 
@@ -47,11 +53,11 @@ export default function AdminLayout({
       >
         <div className="admin-brand">
           <Link
-            to={showUsers ? "/admin/users" : "/staff/reports"}
+            to={showUsers ? "/admin/statistics" : "/staff/reports"}
             className="admin-brand-link"
             aria-label="DormDrop administration"
           >
-            <img src={logo} alt="DormDrop" />
+            <strong>DormDrop</strong>
           </Link>
 
           <button
@@ -79,7 +85,7 @@ export default function AdminLayout({
           aria-label="Admin navigation"
         >
           {navigation
-            .filter((item) => showUsers || item.to !== "/admin/users")
+            .filter((item) => showUsers || !item.requiresAdmin)
             .map(({ label, icon: Icon, to }) => (
               <NavLink
                 key={to}
@@ -145,7 +151,7 @@ export default function AdminLayout({
 
           <div className="admin-top-actions">
             <Link to="/home">
-              View marketplace <ArrowUpRight size={15} aria-hidden="true" />
+              View marketplace
             </Link>
 
             <span
