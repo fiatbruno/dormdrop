@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Search, ShieldCheck } from "lucide-react";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
@@ -118,10 +118,16 @@ function StaffSnapshotMedia({ caseId, snapshot, onPermissionLoss }) {
 export default function StaffReports() {
   const { caseId } = useParams();
   const { token } = useAuth();
-  return <StaffReportsProfile key={token || "signed-out"} caseId={caseId} />;
+  const [params] = useSearchParams();
+  const status = params.get("status");
+  const priority = params.get("priority");
+  const initialStatus = caseId || status === "all" ? "" : STATUS_FILTERS.slice(1).includes(status) ? status : "OPEN";
+  const initialPriority = PRIORITY_FILTERS.includes(priority) ? priority : "";
+  return <StaffReportsProfile key={token || "signed-out"} caseId={caseId}
+    initialStatus={initialStatus} initialPriority={initialPriority} />;
 }
 
-function StaffReportsProfile({ caseId }) {
+function StaffReportsProfile({ caseId, initialStatus, initialPriority }) {
   const [profile, setProfile] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [profileError, setProfileError] = useState("");
@@ -190,15 +196,16 @@ function StaffReportsProfile({ caseId }) {
     );
   }
   return (
-    <StaffReportsContent caseId={caseId} staff={staff} />
+    <StaffReportsContent key={`${initialStatus}:${initialPriority}`} caseId={caseId} staff={staff}
+      initialStatus={initialStatus} initialPriority={initialPriority} />
   );
 }
 
-function StaffReportsContent({ caseId, staff }) {
+function StaffReportsContent({ caseId, staff, initialStatus, initialPriority }) {
   const [queue, setQueue] = useState(null);
   const [caseDetail, setCaseDetail] = useState(null);
-  const [statusFilter, setStatusFilter] = useState(caseId ? "" : "OPEN");
-  const [priorityFilter, setPriorityFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
+  const [priorityFilter, setPriorityFilter] = useState(initialPriority);
   const [reasonFilter, setReasonFilter] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("newest");

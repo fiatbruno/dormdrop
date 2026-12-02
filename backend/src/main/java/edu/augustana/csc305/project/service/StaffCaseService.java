@@ -45,6 +45,8 @@ public class StaffCaseService {
         String text = search == null ? "" : search.trim();
         if (text.length() > 200) throw badRequest("Search must be at most 200 characters.");
         if (!"newest".equals(sort) && !"oldest".equals(sort)) throw badRequest("Invalid sort order.");
+        Pattern literal = text.isEmpty() ? null
+                : Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
         return read(() -> {
             List<Criteria> filters = new ArrayList<>();
             if (status != null) filters.add(Criteria.where("status").is(status));
@@ -56,10 +58,8 @@ public class StaffCaseService {
                         .filter(Objects::nonNull).distinct().toList();
                 filters.add(Criteria.where("_id").in(ids));
             }
-            if (!text.isEmpty()) {
-                Pattern literal = Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-                Query snapshotQuery = Query.query(new Criteria().orOperator(Criteria.where("title").regex(literal),
-                        Criteria.where("sellerDisplayName").regex(literal)));
+            if (literal != null) {
+                Query snapshotQuery = Query.query(snapshotTextMatch(literal));
                 snapshotQuery.fields().include("_id");
                 List<ObjectId> snapshotIds = mongo.find(snapshotQuery, ListingSnapshot.class).stream().map(ListingSnapshot::id)
                         .filter(Objects::nonNull).distinct().toList();
@@ -86,7 +86,7 @@ public class StaffCaseService {
             List<CaseSummary> items = mongo.find(Query.query(criteria)
                             .with(Sort.by(direction, "createdAt", "_id"))
                             .skip((long)page * size).limit(size), ModerationCase.class)
-                    .stream().map(this::summary).toList();
+                    .stream().map(reportCase -> summary(reportCase, literal)).toList();
             return new QueuePage(items, total, page, size, total == 0 ? 0 : (total - 1) / size + 1);
         });
     }
@@ -175,13 +175,25 @@ public class StaffCaseService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Case data is temporarily unavailable.", failure);
         }
     }
+    private static Criteria snapshotTextMatch(Pattern literal) {
+        return new Criteria().orOperator(Criteria.where("title").regex(literal),
+                Criteria.where("sellerDisplayName").regex(literal));
+    }
+
     private CaseSummary summary(ModerationCase reportCase) {
+        return summary(reportCase, null);
+    }
+
+    private CaseSummary summary(ModerationCase reportCase, Pattern literal) {
         List<Report> reports = mongo.find(caseQuery(reportCase.id()), Report.class);
         Query snapshots = Query.query(Criteria.where("caseId").is(reportCase.id())
                 .and("_id").in(reports.stream().map(Report::snapshotId).filter(Objects::nonNull).toList()))
                 .with(Sort.by(Sort.Order.asc("capturedAt"), Sort.Order.asc("_id"))).limit(1);
         snapshots.fields().exclude("retainedImages");
-        ListingSnapshot snapshot = mongo.findOne(snapshots, ListingSnapshot.class);
+        // Prefer a matching retained snapshot. Case references and IDs can match without a title or seller match.
+        ListingSnapshot snapshot = literal == null ? null
+                : mongo.findOne(Query.of(snapshots).addCriteria(snapshotTextMatch(literal)), ListingSnapshot.class);
+        if (snapshot == null) snapshot = mongo.findOne(snapshots, ListingSnapshot.class);
         return new CaseSummary(hex(reportCase.id()), reportCase.referenceNumber(), hex(reportCase.listingId()),
                 hex(reportCase.previousCaseId()), reportCase.status(), reportCase.priority(), hex(reportCase.assignedTo()),
                 reportCase.version(), reportCase.createdAt(), reportCase.updatedAt(),

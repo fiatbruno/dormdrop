@@ -104,6 +104,7 @@ The staff report queue accepts `q` (literal, case-insensitive listing title,
 seller name, case reference, or exact case/listing/report ID), `reason`, `status`,
 `priority`, and `sort` (`newest` or `oldest`). Filters are applied before
 pagination. Listing and seller details are from retained report snapshots.
+When a search matches a snapshot title or seller name, the queue displays that snapshot.
 
 `GET /api/v1/admin/statistics` requires the `VIEW_MEMBER_DIRECTORY`
 capability and returns `totalRegisteredUsers`, `availableListings`, and
@@ -115,6 +116,10 @@ an accepted offer, confirmed pickup, or a seller marking an item sold alone
 does not create such a record. Each completed offer is counted once.
 
 ### Backend tests and CI
+
+The report queue integration test uses a temporary database on
+`DORMDROP_TEST_MONGO_URI`. CI supplies a MongoDB service. For a local run, set
+the variable to a disposable MongoDB instance.
 
 Listing-review hides and account-suspension holds are tracked independently.
 Resolving a listing review does not release an active suspension hold, and

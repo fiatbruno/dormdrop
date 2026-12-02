@@ -82,3 +82,23 @@ test("non-administrators cannot view marketplace statistics", async ({ page }) =
   await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
   expect(requested).toBe(false);
 });
+
+test("dashboard links select the requested queue filters", async ({ page }) => {
+  await setup(page);
+  await page.goto("/admin/statistics");
+  await page.getByRole("link", { name: "View high-priority open cases" }).click();
+  await expect(page.getByRole("button", { name: "Open", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Priority")).toHaveValue("HIGH");
+  await expect(page.getByRole("heading", { name: "Open cases" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Overview" }).click();
+  const allReportsRequest = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return url.pathname.endsWith("/admin/reports") && url.searchParams.get("size") === "20"
+      && !url.searchParams.has("status") && !url.searchParams.has("priority");
+  });
+  await page.getByRole("link", { name: "View all reports" }).click();
+  await allReportsRequest;
+  await expect(page.getByRole("button", { name: "All reports", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Priority")).toHaveValue("");
+});

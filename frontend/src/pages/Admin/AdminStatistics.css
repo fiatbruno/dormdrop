@@ -6,6 +6,7 @@
 .admin-statistics__actions a, .admin-statistics__market button, .admin-statistics__panel-link, .admin-statistics__error button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 24px; border: 1px solid #cbd8e6; border-radius: 7px; background: #fff; color: #194278; font-size: 14px; font-weight: 600; }
 .admin-statistics__warning { display: flex; gap: 12px; align-items: center; padding: 16px; margin-bottom: 22px; border-radius: 8px; background: #fff7e8; color: #8d5100; }
 .admin-statistics__warning strong { font-size: 13px; font-weight: 500; }
+.admin-statistics__warning a { display: inline-block; margin-top: 6px; color: inherit; font-size: 12px; text-decoration: underline; }
 .admin-statistics__warning p { margin: 5px 0 0; color: #61758f; font-size: 11px; }
 .admin-statistics__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
 .admin-statistics__cards article, .admin-statistics__table, .admin-statistics__panels article { background: white; border: 1px solid #e8e9ed; border-radius: 10px; }

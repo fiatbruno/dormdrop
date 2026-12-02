@@ -51,7 +51,7 @@ export default function AdminStatistics() {
           <div><h1>A safer campus marketplace.</h1><p>Review what needs attention and keep DormDrop useful for your community.</p></div>
           <div className="admin-statistics__actions"><Link to="/staff/reports">Open reports queue</Link><a href="#marketplace-statistics">Statistics</a></div>
         </header>
-        {highPriority > 0 && <div className="admin-statistics__warning"><ShieldCheck size={18} /><div><strong>{count(highPriority)} high-priority reports need review</strong><p>Start with potential safety concerns and suspected scams.</p></div></div>}
+        {highPriority > 0 && <div className="admin-statistics__warning"><ShieldCheck size={18} /><div><strong>{count(highPriority)} high-priority reports need review</strong><p>Start with potential safety concerns and suspected scams.</p><Link to="/staff/reports?status=OPEN&priority=HIGH">View high-priority open cases</Link></div></div>}
         {error && <div className="admin-statistics__error" role="alert"><p>{error}</p><button onClick={refresh} type="button">Try again</button></div>}
         {loading && <p className="admin-statistics__loading" role="status">Loading marketplace statistics…</p>}
         <section className="admin-statistics__cards" aria-label="Marketplace counts">
@@ -60,7 +60,7 @@ export default function AdminStatistics() {
           <article><h2>Verified members</h2><strong>{count(statistics?.verifiedMembers)}</strong><p>Campus email verified</p></article>
         </section>
         <section className="admin-statistics__table" aria-labelledby="attention-title">
-          <header><h2 id="attention-title">Needs your attention</h2><Link to="/staff/reports">View all reports</Link></header>
+          <header><h2 id="attention-title">Needs your attention</h2><Link to="/staff/reports?status=all">View all reports</Link></header>
           {reportsError ? <div role="alert" className="admin-statistics__table-state">{reportsError} <button type="button" onClick={refresh}>Try again</button></div> : reports ? (
             reports.items.length ? <div className="admin-statistics__table-scroll"><table><thead><tr><th>Listing</th><th>Seller</th><th>Reason</th><th>Priority</th><th>Reported</th><th>Action</th></tr></thead><tbody>
               {reports.items.map((item) => <tr key={item.caseId}><td>{item.listingTitle || item.referenceNumber || item.caseId}</td><td>{item.sellerName || "Unavailable"}</td><td>{item.reasons?.map(readable).join(", ") || "Unavailable"}</td><td>{readable(item.priority)}</td><td>{item.reportCount} {item.reportCount === 1 ? "report" : "reports"}</td><td><Link to={`/staff/reports/${encodeURIComponent(item.caseId)}`}>Review →</Link></td></tr>)}
