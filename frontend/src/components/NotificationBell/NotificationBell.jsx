@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, Mail, Tag, X } from "lucide-react";
+import { Bell, CalendarClock, Mail, Tag, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import useAuth from "../../hooks/useAuth";
 import useNotificationClient from "../../hooks/useNotificationClient";
@@ -21,6 +21,7 @@ import "./NotificationBell.css";
 const PREVIEW_SIZE = 5;
 
 function notificationIcon(type) {
+  if (type === "PICKUP_PROPOSED") return CalendarClock;
   return type === "MESSAGE_CREATED" ? Mail : Tag;
 }
 

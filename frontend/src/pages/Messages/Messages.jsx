@@ -65,7 +65,7 @@ function priceLabel(item) {
   }).format(item.price);
 }
 
-function PickupDetails({ proposal, canRespond, onRespond, onExchange, onSuggest, partner, purchaseBuyerId }) {
+function PickupDetails({ proposal, canRespond, onRespond, onExchange, onSuggest, partner, acceptedOffer }) {
   const [dialog, setDialog] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -82,10 +82,8 @@ function PickupDetails({ proposal, canRespond, onRespond, onExchange, onSuggest,
       setDialog(decision === "ACCEPTED" ? "accepted" : null);
     }
     catch (err) {
-      setError(err.response?.status === 409
-        ? "This proposal has already been answered. Its latest status has been requested."
-        : err.response?.data?.detail || err.response?.data?.message ||
-          "Could not confirm your response. Refresh the conversation before trying again.");
+      setError(err.response?.data?.detail || err.response?.data?.message ||
+        "Could not save your response. Check the proposal and try again.");
     } finally { pending.current = false; setSubmitting(false); }
   }
 
@@ -135,9 +133,7 @@ function PickupDetails({ proposal, canRespond, onRespond, onExchange, onSuggest,
         <div className="exchange-dialog__callout">
           <strong>Both people can see the details</strong>
           <p>Use your conversation if you need to change the plan.</p>
-          {purchaseBuyerId && <p>{proposal.idSuggester === purchaseBuyerId
-            ? "The exchange stays open until the buyer confirms they received the item."
-            : "To confirm receipt, the buyer must propose a pickup time for the seller to accept."}</p>}
+          {acceptedOffer && <p>The exchange stays open until the buyer confirms they received the item.</p>}
         </div>
         <div className="exchange-dialog__actions exchange-dialog__actions--stacked">
           <Button type="button" className="exchange-primary" onClick={() => { setDialog(null); onExchange(); }}>
@@ -152,17 +148,8 @@ function PickupDetails({ proposal, canRespond, onRespond, onExchange, onSuggest,
 export default function Messages() {
   const { conversationId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const chat = useMessaging(conversationId);
-  const participantDeleted = chat.conversation?.participant?.deleted === true;
-  const participant = chat.conversation?.participant;
-  const messagingBlocked = chat.conversation?.messagingBlocked === true;
-  const blockedByYou = chat.conversation?.blockedByYou === true;
-  const messagingUnavailable = participantDeleted || messagingBlocked;
   const [safetyDialog, setSafetyDialog] = useState(null);
   const [reportSelection, setReportSelection] = useState(null);
-  const exchangeOpen = Boolean(conversationId) && !messagingUnavailable && searchParams.get("exchange") === "1";
-  const offer = participantDeleted ? null : chat.conversation?.offer;
-  const offerAccepted = offer?.status === "ACCEPTED";
   const [pickupFormConversation, setPickupFormConversation] = useState(null);
   const [pickupState, setPickupState] = useState({
     id: null,
@@ -174,7 +161,7 @@ export default function Messages() {
   useLayoutEffect(() => { selectedPickupConversation.current = conversationId; }, [conversationId]);
   const [search, setSearch] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const [newMessages, setNewMessages] = useState(false);
+  const [newActivity, setNewActivity] = useState(false);
   const [reportTarget, setReportTarget] = useState(null);
   const [reportReason, setReportReason] = useState("");
   const [reportDetails, setReportDetails] = useState("");
@@ -186,9 +173,9 @@ export default function Messages() {
   const scroll = useRef(null);
   const composerInput = useRef(null);
   const nearBottom = useRef(true);
-  const previous = useRef({ id: null, last: null, sent: 0 });
+  const previous = useRef({ id: null, lastMessage: null, lastPickup: null, sent: 0 });
   const refreshPickups = useCallback(async (current) => {
-    if (!current) return;
+    if (!current || selectedPickupConversation.current !== current) return;
     const revision = ++pickupRevision.current;
     try {
       const proposals = await getPickupProposals(current);
@@ -201,6 +188,15 @@ export default function Messages() {
           error: "Could not load pickup proposals. Try again." }));
     }
   }, []);
+  const chat = useMessaging(conversationId, refreshPickups);
+  const participantDeleted = chat.conversation?.participant?.deleted === true;
+  const participant = chat.conversation?.participant;
+  const messagingBlocked = chat.conversation?.messagingBlocked === true;
+  const blockedByYou = chat.conversation?.blockedByYou === true;
+  const messagingUnavailable = participantDeleted || messagingBlocked;
+  const exchangeOpen = Boolean(conversationId) && !messagingUnavailable && searchParams.get("exchange") === "1";
+  const offer = participantDeleted ? null : chat.conversation?.offer;
+  const offerAccepted = offer?.status === "ACCEPTED";
   useEffect(() => {
     const revisionRef = pickupRevision;
     // The refresh only updates state after the request settles.
@@ -212,30 +208,34 @@ export default function Messages() {
     };
   }, [conversationId, refreshPickups]);
   useEffect(() => {
-    if (!exchangeOpen && !offerAccepted) return;
+    if (!conversationId) return;
     const refresh = () => void refreshPickups(conversationId);
-    const timer = window.setInterval(refresh, 12_000);
+    const timer = exchangeOpen || offerAccepted || chat.connection !== "Live"
+      ? window.setInterval(refresh, 12_000)
+      : null;
     window.addEventListener("focus", refresh);
     return () => {
-      window.clearInterval(timer);
+      if (timer !== null) window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [conversationId, exchangeOpen, offerAccepted, refreshPickups]);
+  }, [conversationId, exchangeOpen, offerAccepted, chat.connection, refreshPickups]);
   const bottom = () => {
     if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
     nearBottom.current = true;
-    setNewMessages(false);
+    setNewActivity(false);
   };
   useEffect(() => {
-    const last = chat.messages.at(-1)?.id;
+    const lastMessage = chat.messages.at(-1)?.id;
+    const lastPickup = pickupState.id === conversationId ? pickupState.proposals.at(-1)?.id : undefined;
     if (
       previous.current.id !== conversationId ||
       previous.current.sent !== chat.sentVersion ||
       nearBottom.current
     )
       bottom();
-    else if (last && last !== previous.current.last) setNewMessages(true);
-    previous.current = { id: conversationId, last, sent: chat.sentVersion };
+    else if ((lastMessage && lastMessage !== previous.current.lastMessage) ||
+        (lastPickup && lastPickup !== previous.current.lastPickup)) setNewActivity(true);
+    previous.current = { id: conversationId, lastMessage, lastPickup, sent: chat.sentVersion };
   }, [chat.messages, conversationId, chat.sentVersion, pickupState]);
   useEffect(() => {
     let active = true;
@@ -359,7 +359,7 @@ export default function Messages() {
     setPickupState((previous) => ({
       id: current,
       proposals: [
-        ...(previous.id === current ? previous.proposals : []),
+        ...(previous.id === current ? previous.proposals.filter((item) => item.id !== proposal.id) : []),
         proposal,
       ],
       error: "",
@@ -454,7 +454,7 @@ export default function Messages() {
             onBack={closeExchange} onComplete={chat.refresh}
             pickupActions={latestPickup && <PickupDetails key={latestPickup.id} proposal={latestPickup}
               canRespond={Boolean(latestPickup.idSuggester) && !ownProposal} partner={partner}
-              purchaseBuyerId={offerAccepted ? offer.buyerId : undefined}
+              acceptedOffer={offerAccepted}
               onRespond={respondPickup} onSuggest={arrangePickup} onExchange={() => void refreshPickups(conversationId)} />}
           />
         ) : (
@@ -674,7 +674,7 @@ export default function Messages() {
                               node.scrollTop -
                               node.clientHeight <
                             90;
-                          if (nearBottom.current) setNewMessages(false);
+                          if (nearBottom.current) setNewActivity(false);
                         }}
                         aria-label="Message history"
                       >
@@ -735,10 +735,10 @@ export default function Messages() {
                                     Pickup proposal{sender}
                                   </p>
                                   <h3>{proposal.meetingPlace}</h3>
-                                  <p>{pickupTimeLabel(proposal.timePickUp)}</p>
+                                  <p>{pickupTimeLabel(proposal.timePickUp)} · Central Time</p>
                                   <PickupDetails
                                     proposal={proposal}
-                                    purchaseBuyerId={offerAccepted ? offer.buyerId : undefined}
+                                    acceptedOffer={offerAccepted}
                                     canRespond={!messagingUnavailable && typeof proposal.idSuggester === "string" && typeof chat.conversation.currentUserId === "string" && !outgoing}
                                     onRespond={respondPickup}
                                     onExchange={openExchange}
@@ -870,13 +870,13 @@ export default function Messages() {
                           );
                         })}
                       </div>
-                      {newMessages && (
+                      {newActivity && (
                         <button
                           type="button"
                           className="messages-new"
                           onClick={bottom}
                         >
-                          New messages ↓
+                          New activity ↓
                         </button>
                       )}
                       {messagingBlocked && !participantDeleted ? (

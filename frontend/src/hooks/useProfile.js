@@ -5,6 +5,7 @@ import {
   getMyListings,
   saveProfile,
   uploadProfilePicture,
+  removeProfilePicture,
   updateListingStatus,
   updateListingVisibility,
   resetPassword,
@@ -97,7 +98,12 @@ export default function useProfile() {
   }
 
   async function handleChangePhoto(file) {
-    const profilePictureUrl = await uploadProfilePicture(file);
+    let profilePictureUrl = null;
+    if (file) {
+      profilePictureUrl = await uploadProfilePicture(file);
+    } else {
+      await removeProfilePicture();
+    }
     profileRevision.current += 1;
     setUser((previous) => previous && { ...previous, profilePictureUrl });
   }

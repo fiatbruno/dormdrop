@@ -13,21 +13,27 @@ export default function useUnreadNotificationCount(enabled = true) {
 
     let active = true;
     let requestPending = false;
+    let refreshQueued = false;
     const refresh = async () => {
-      if (requestPending) return;
-      requestPending = true;
-      try {
-        const nextCount = await getUnreadNotificationCount();
-        if (active) {
-          setResult({ token, count: nextCount, error: false });
-        }
-      } catch {
-        if (active) {
-          setResult((current) => ({ ...current, token, error: true }));
-        }
-      } finally {
-        requestPending = false;
+      if (requestPending) {
+        refreshQueued = true;
+        return;
       }
+      requestPending = true;
+      do {
+        refreshQueued = false;
+        try {
+          const nextCount = await getUnreadNotificationCount();
+          if (active) {
+            setResult({ token, count: nextCount, error: false });
+          }
+        } catch {
+          if (active) {
+            setResult((current) => ({ ...current, token, error: true }));
+          }
+        }
+      } while (active && refreshQueued);
+      requestPending = false;
     };
 
     void refresh();
