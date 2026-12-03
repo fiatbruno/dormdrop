@@ -18,16 +18,28 @@ public class ProfilePictureService {
     }
 
     public String replace(String email, MultipartFile photo) {
-        User owner = users.findByEmail(email).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Your account could not be found."));
+        User owner = findOwner(email);
         String url = storage.storeListingPhoto(photo);
+        updatePhoto(owner, url);
+        return url;
+    }
+
+    public void useDefault(String email) {
+        updatePhoto(findOwner(email), null);
+    }
+
+    private User findOwner(String email) {
+        return users.findByEmail(email).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Your account could not be found."));
+    }
+
+    private void updatePhoto(User owner, String url) {
         var previous = users.replaceProfilePicture(owner.getId(), url);
         if (previous.isEmpty()) {
-            storage.discardNewUpload(url);
+            if (url != null) storage.discardNewUpload(url);
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Your account could not be found.");
         }
         String oldUrl = previous.get().getProfilePictureUrl();
         if (oldUrl != null) storage.discardNewUpload(oldUrl);
-        return url;
     }
 }

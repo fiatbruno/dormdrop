@@ -232,13 +232,13 @@ public class TransactionCompletionService {
                 PickupProposal.class
         );
 
-        // Only the other participant can accept a proposal. An accepted
-        // proposal from the buyer therefore records the seller's acceptance.
+        // Only the other participant can accept, so either proposer can establish an agreement.
         if (pickup == null || pickup.getStatus() != PickupStatus.ACCEPTED
-                || !offer.buyerId().equals(pickup.getIdSuggester())) {
+                || (!offer.buyerId().equals(pickup.getIdSuggester())
+                    && !offer.sellerId().equals(pickup.getIdSuggester()))) {
             throw error(
                     HttpStatus.CONFLICT,
-                    "The seller must accept a pickup time proposed by the buyer."
+                    "The latest pickup proposal must be accepted."
             );
         }
 

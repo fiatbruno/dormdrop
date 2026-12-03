@@ -46,6 +46,16 @@ class ProfilePictureControllerTest {
     }
 
     @Test
+    void restoresTheDefaultOnlyForTheSignedInAccount() throws Exception {
+        mvc.perform(delete("/users/me/profile-picture").principal(owner))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/users/me/profile-picture"))
+                .andExpect(status().isUnauthorized());
+        verify(pictures).useDefault(EMAIL);
+        verifyNoMoreInteractions(pictures);
+    }
+
+    @Test
     void readsThePictureAndReturnsTheSavedAboutYouAndCurrentPictureAfterEditing() throws Exception {
         User user = new User(new ObjectId(), "Member", EMAIL, "test");
         user.setProfilePictureUrl(URL);

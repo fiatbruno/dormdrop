@@ -17,7 +17,7 @@ public record PrivateNotification(
 
     public enum Type {
         OFFER_RECEIVED, OFFER_ACCEPTED, OFFER_REJECTED,
-        OFFER_COUNTERED, MODERATION_NOTICE, REPORT_UPDATE
+        OFFER_COUNTERED, MODERATION_NOTICE, REPORT_UPDATE, PICKUP_PROPOSED
     }
 
     public enum Status {

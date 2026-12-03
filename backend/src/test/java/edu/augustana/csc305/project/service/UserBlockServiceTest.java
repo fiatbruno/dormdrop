@@ -23,6 +23,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -146,7 +147,8 @@ class UserBlockServiceTest {
         when(mongo.findById(listingId, Listing.class)).thenReturn(listing);
         when(conversations.findById(conversationId)).thenReturn(Optional.of(conversation));
         var threads = new ConversationService(conversations, users, mongo, messages, visibility, service);
-        var proposals = new PickupProposalService(pickups, conversations, users, mongo, service);
+        var proposals = new PickupProposalService(pickups, conversations, users, mongo, service,
+                TransactionOperations.withoutTransaction(), blockEvents);
 
         service.block(seller.getEmail(), buyer.getId().toHexString());
         assertStatus(HttpStatus.FORBIDDEN, () -> threads.startConversation(listingId.toHexString(), buyer.getEmail()));
