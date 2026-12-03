@@ -163,7 +163,7 @@ export default function ExchangeFlow({ offerId, pickup, itemTitle, price, partne
       </div>
       {!record && (
         <ol className="exchange-overview__steps">
-          <li>Seller accepts the pickup time</li>
+          <li>Agree on a pickup time</li>
           <li>Meet and inspect</li>
           <li>Confirm receipt</li>
         </ol>
@@ -178,7 +178,7 @@ export default function ExchangeFlow({ offerId, pickup, itemTitle, price, partne
           ? "You can confirm receipt after the scheduled pickup time."
           : canConfirmReceipt
             ? "Confirm receipt after you’ve collected and inspected the item."
-            : "Propose a pickup time for the seller to accept. You can confirm receipt once that time has passed."}</p>
+            : "Agree on a time and place with the seller. You can confirm receipt once that time has passed."}</p>
       )}
       <div className="exchange-overview__actions">
         {receiptButton}

@@ -259,7 +259,7 @@ function NotificationsContent() {
             <h2>
               {filter === "unread" ? "You’re all caught up" : "No notifications yet"}
             </h2>
-            <p>Updates about your offers will show up here.</p>
+            <p>Updates about your offers and pickup proposals will show up here.</p>
           </div>
         ) : (
           <>
@@ -268,6 +268,7 @@ function NotificationsContent() {
                 const pending = pendingIds.has(notification.id);
                 const title = notificationTitle(notification.type);
                 const body = notificationBody(notification);
+                const target = notificationTarget(notification);
                 return (
                   <li
                     className={`notification-card${notification.readAt ? "" : " notification-card--unread"}`}
@@ -290,18 +291,18 @@ function NotificationsContent() {
                       </time>
                     </div>
                     <div className="notification-card__actions">
-                      {notificationTarget(notification) !== "/notifications" && (
+                      {target !== "/notifications" && (
                         <Link
-                          to={notificationTarget(notification)}
+                          to={target}
                           onClick={() => void markRead(notification)}
                         >
                           {notification.offerId
                             ? "Open current offer"
-                            : notification.conversationId
+                            : target.startsWith("/messages/")
                               ? "Open conversation"
-                              : notificationTarget(notification) === "/my-reports"
+                              : target === "/my-reports"
                                 ? "View your reports"
-                                : notificationTarget(notification) === "/profile"
+                                : target === "/profile"
                                   ? "View your profile"
                                   : "View listing"}
                         </Link>

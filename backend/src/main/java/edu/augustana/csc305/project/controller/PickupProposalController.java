@@ -8,10 +8,13 @@ import edu.augustana.csc305.project.service.PickupProposalService;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/conversations/{conversationId}/pickup-proposals")
@@ -69,5 +72,11 @@ public class PickupProposalController {
                         decision
                 )
         );
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> pickupError(ResponseStatusException error) {
+        return ResponseEntity.status(error.getStatusCode())
+                .body(Map.of("message", error.getReason() == null ? "Unable to update the pickup." : error.getReason()));
     }
 }

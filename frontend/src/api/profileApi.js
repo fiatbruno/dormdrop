@@ -42,6 +42,10 @@ export async function uploadProfilePicture(file) {
   return data.profilePictureUrl;
 }
 
+export async function removeProfilePicture() {
+  await api.delete(`${endpoints.profile}/profile-picture`);
+}
+
 // Get the logged-in user's listings
 export async function getMyListings() {
   const { data } = await api.get(endpoints.myListings);

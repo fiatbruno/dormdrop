@@ -137,7 +137,7 @@ test("keeps older proposals when an initial load finishes after sending", async 
     }
     return route.fulfill({ json: proposals });
   });
-  await page.goto("/messages/c1");
+  await page.goto("/messages/c1", { waitUntil: "commit" });
   await page.getByRole("button", { name: "Propose pickup", exact: true }).click();
   const form = page.getByRole("dialog", { name: "Arrange pickup" });
   await form.getByLabel("Meeting place").fill("New location");
@@ -181,7 +181,7 @@ test("shows server errors and recovers an already answered proposal", async ({ p
   await expect(card.getByRole("button", { name: "Accept" })).toHaveCount(0);
 });
 
-test("shows buyer-only receipt confirmation directly in Messages after pickup", async ({ page }) => {
+test("lets the buyer accept a seller's pickup proposal and confirm receipt in Messages after pickup", async ({ page }) => {
   await page.clock.install();
   await page.emulateMedia({ colorScheme: "dark" });
   const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
@@ -190,7 +190,7 @@ test("shows buyer-only receipt confirmation directly in Messages after pickup", 
   let completed = null;
   let receiptRequests = 0;
   const futurePickup = {
-    id: "proposal-1", idSuggester: "buyer", status: "PENDING", meetingPlace: "Gerber Center",
+    id: "proposal-1", idSuggester: "seller", status: "PENDING", meetingPlace: "Gerber Center",
     timePickUp: campusDateTime(60 * 60 * 1000), timeCreated: new Date().toISOString(),
   };
   let proposal = null;
@@ -211,17 +211,17 @@ test("shows buyer-only receipt confirmation directly in Messages after pickup", 
   await page.route("**/api/v1/conversations/c1/pickup-proposals", route => route.fulfill({ json: proposal ? [proposal] : [] }));
   await page.route("**/api/v1/conversations/c1/pickup-proposals/proposal-1/respond?*", route => {
     expect(route.request().method()).toBe("PATCH");
-    expect(currentUserId).toBe("seller");
+    expect(currentUserId).toBe("buyer");
     expect(new URL(route.request().url()).searchParams.get("decision")).toBe("ACCEPTED");
     proposal = { ...proposal, status: "ACCEPTED" };
     return route.fulfill({ json: proposal });
   });
   await page.route("**/api/v1/offers/offer-1/transaction/status", route => {
     const buyer = currentUserId === "buyer";
-    const sellerAccepted = proposal?.status === "ACCEPTED" && proposal.idSuggester === "buyer";
+    const agreed = proposal?.status === "ACCEPTED";
     return route.fulfill({ json: {
-      buyer, canConfirm: buyer && sellerAccepted && pickupPassed && !completed,
-      waitingForPickupTime: buyer && sellerAccepted && !pickupPassed,
+      buyer, canConfirm: buyer && agreed && pickupPassed && !completed,
+      waitingForPickupTime: buyer && agreed && !pickupPassed,
       transaction: completed,
     } });
   });
@@ -259,7 +259,6 @@ test("shows buyer-only receipt confirmation directly in Messages after pickup", 
   await page.getByRole("button", { name: "View conversation" }).click();
 
   proposal = futurePickup;
-  currentUserId = "seller";
   await page.reload();
   await page.getByRole("button", { name: "Your exchange" }).click();
   const pickupDetails = page.getByRole("region", { name: "Pickup details" });
@@ -271,7 +270,6 @@ test("shows buyer-only receipt confirmation directly in Messages after pickup", 
   await pickupAccepted.getByRole("button", { name: "Back to exchange" }).click();
   await expect(pickupDetails.getByText("Time accepted", { exact: true })).toBeVisible();
 
-  currentUserId = "buyer";
   await page.reload();
   await expect(exchangeSummary.getByRole("button", { name: "Confirm item received" })).toHaveCount(0);
   await expect(exchangeSummary).toContainText("You can confirm receipt after the scheduled pickup time.");

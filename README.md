@@ -40,17 +40,18 @@
 
 </details>
 
-> **Screenshot note:** These are project interface captures, not a hosted/live demo. The messaging image includes a **pickup-proposal design**; according to the current implementation notes, proposal controls are not yet connected in the messaging frontend. The underlying backend pickup-proposal endpoints exist.
+> **Screenshot note:** These local interface captures include an earlier version of the pickup proposal design.
 
 **Video demo:** Not recorded yet. The MVP currently runs locally; once a sanitized two-account walkthrough is recorded, its link will go here. See the [capture guide](docs/DEMO_AND_SCREENSHOTS.md).
 
 ## Features
 
-- **Browse and discover:** Search by title/description/category; filter by category, price, condition, listing type, pickup area, and date; open item details.
+- **Browse and discover:** Search by title, description, or category and apply filters. Item pages show up to three available listings in the same category.
 - **Create and manage listings:** Add an item with a photo, price, description, condition, and campus pickup area; edit listings, mark them sold, and relist items.
 - **Save items:** Bookmark listings and manage saved items from a dedicated page.
 - **Real-time conversations:** Contact sellers from a listing; exchange messages over STOMP/WebSockets with conversation history stored in MongoDB; see unread conversations and recover messages through the REST API.
-- **Campus accounts:** Register with an `@augustana.edu` address, verify via email, sign in using JWT-based authentication, and manage a profile.
+- **Pickup scheduling:** Either participant can propose a campus meeting place and time in Messages. The recipient can accept or decline. For an accepted offer, the buyer can confirm receipt after the agreed pickup time.
+- **Campus accounts:** Register and verify an `@augustana.edu` address, then sign in to upload or change a profile photo, restore the default initials avatar, and share an About You bio on your seller profile.
 
 **Scope:** DormDrop facilitates campus discovery and buyer–seller communication. It does not process payments, ship items, or settle trades.
 
@@ -121,7 +122,7 @@ mvn spring-boot:run
 
 The documented API base is `http://localhost:8080/api/v1`. When the server is running, check its health endpoint:
 
-Offers use MongoDB transactions and require a replica set or sharded cluster. A standalone local MongoDB server can start the app but cannot complete offer submissions or decisions; configure a local replica set or use a compatible cluster for those flows.
+Offers and new pickup proposals use MongoDB transactions. Configure a replica set or sharded cluster to submit or respond to offers and to save pickup proposals with their recipient notifications.
 
 ```bash
 curl http://localhost:8080/api/v1/healthCheck
@@ -212,7 +213,7 @@ DormDrop began as an **Augustana College CSC 305** software engineering project 
 | Status | Area | Details |
 | --- | --- | --- |
 | **Working locally** | Core marketplace | Authentication, browsing, listing creation/management, saved items, and buyer–seller messaging form the current MVP. |
-| **Backend-only** | Pickup proposals | API supports proposing and responding to pickup arrangements; corresponding messaging controls are not yet connected in the runnable frontend per current project notes. |
+| **Implemented** | Pickup proposals | Buyers and sellers can propose times and locations and respond in Messages or the exchange overview. New proposals require MongoDB transaction support. |
 | **Incomplete** | Password reset | Reset request API exists; the frontend reset-completion route still needs implementation. |
 | **Planned** | Operations | Deployment, further admin/reporting capabilities, automated tests, and hardened production configuration. |
 | **Implemented** | Offers | Buyers can make offers on eligible listings; participants can accept, reject, and counter in messages or offer details. This flow requires MongoDB transaction support. |

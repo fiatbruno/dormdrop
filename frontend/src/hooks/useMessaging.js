@@ -9,7 +9,7 @@ export function uniqueMessages(messages) {
     .sort((a, b) => new Date(a.sentAt) - new Date(b.sentAt));
 }
 
-export default function useMessaging(id) {
+export default function useMessaging(id, refreshPickups) {
   const [conversations, setConversations] = useState([]);
   const [thread, setThread] = useState({ id: null, conversation: null, messages: [] });
   const [drafts, setDrafts] = useState({});
@@ -101,8 +101,15 @@ export default function useMessaging(id) {
   const refresh = useCallback(() => Promise.all([refreshList(), refreshThread()]), [refreshList, refreshThread]);
   const connection = useMessageSocket(event => {
     void refreshList();
+    if (event.type === 'PICKUP_PROPOSALS_CHANGED') {
+      if (event.conversationId === selected.current) void refreshPickups(selected.current);
+      return;
+    }
     if (event.type === 'BLOCK_STATUS_CHANGED' || event.conversationId === selected.current) void refreshThread();
-  }, refresh);
+  }, () => {
+    void refresh();
+    void refreshPickups(selected.current);
+  });
 
   useEffect(() => {
     const onOfferNotice = (event) => {

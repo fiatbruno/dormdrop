@@ -37,6 +37,8 @@ public record NotificationOutboxEvent(
             case OFFER_ACCEPTED -> offerId != null && payload.status() == PrivateNotification.Status.ACCEPTED && payload.price() != null;
             case OFFER_REJECTED -> offerId != null && payload.status() == PrivateNotification.Status.REJECTED && payload.price() != null;
             case OFFER_COUNTERED -> offerId != null && payload.status() == PrivateNotification.Status.COUNTERED && payload.price() != null;
+            case PICKUP_PROPOSED -> listingId != null && payload.status() == PrivateNotification.Status.PENDING
+                    && payload.link() != null && payload.link().matches("/messages/[a-f0-9]{24}");
             case MODERATION_NOTICE -> java.util.Set.of(PrivateNotification.Status.KEPT,
                     PrivateNotification.Status.HIDDEN, PrivateNotification.Status.REMOVED,
                     PrivateNotification.Status.POLICY_WARNING, PrivateNotification.Status.ACCOUNT_SUSPENDED)

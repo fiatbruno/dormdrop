@@ -97,10 +97,19 @@ class TransactionCompletionServiceTest {
     }
 
     @Test
-    void aPickupProposedByTheSellerAndAcceptedByTheBuyerDoesNotUnlockReceipt() {
-        pickup(seller, campusNow.minusHours(2)).setStatus(PickupStatus.ACCEPTED);
-        assertFalse(service.getReceiptStatus(offerId, buyerAuth).canConfirm());
+    void aPickupProposedByTheSellerAndAcceptedByTheBuyerUnlocksReceiptAfterPickup() {
+        PickupProposal proposal = pickup(seller, campusNow.plusHours(2));
+        proposal.setStatus(PickupStatus.ACCEPTED);
+        assertTrue(service.getReceiptStatus(offerId, buyerAuth).waitingForPickupTime());
         assertRejected(HttpStatus.CONFLICT, buyerAuth);
+
+        proposal.setTimePickUp(campusNow.minusHours(2));
+        assertTrue(service.getReceiptStatus(offerId, buyerAuth).canConfirm());
+        assertRejected(HttpStatus.FORBIDDEN, sellerAuth);
+        when(mongo.updateFirst(any(Query.class), any(Update.class), eq(Listing.class)))
+                .thenReturn(UpdateResult.acknowledged(1, 1L, null));
+        when(mongo.insert(any(CompletedTransaction.class))).thenAnswer(call -> call.getArgument(0));
+        assertEquals(proposal.getId(), service.confirmReceipt(offerId, buyerAuth).getPickupProposalId());
     }
 
     @Test

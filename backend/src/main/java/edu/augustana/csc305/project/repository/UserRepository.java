@@ -182,9 +182,12 @@ public class UserRepository {
 
     /** Replace just the photo and return the previous account for cleanup. */
     public Optional<User> replaceProfilePicture(ObjectId userId, String url) {
+        Update update = url == null
+                ? new Update().unset("profilePictureUrl")
+                : new Update().set("profilePictureUrl", url);
         return Optional.ofNullable(mongoTemplate.findAndModify(
                 Query.query(Criteria.where("_id").is(userId)),
-                new Update().set("profilePictureUrl", url), User.class));
+                update, User.class));
     }
 
     public boolean hasProfilePicture(String url) {

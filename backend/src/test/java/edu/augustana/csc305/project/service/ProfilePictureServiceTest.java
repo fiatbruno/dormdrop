@@ -55,6 +55,18 @@ class ProfilePictureServiceTest {
     }
 
     @Test
+    void restoresTheDefaultAndDeletesThePreviousUpload() {
+        String old = storage.storeListingPhoto(photo("image/png", png));
+        owner.setProfilePictureUrl(old);
+        when(users.replaceProfilePicture(owner.getId(), null)).thenReturn(Optional.of(owner));
+
+        pictures.useDefault(owner.getEmail());
+
+        verify(users).replaceProfilePicture(owner.getId(), null);
+        assertFalse(Files.exists(uploads.resolve(filename(old))));
+    }
+
+    @Test
     void rejectsNonImagesAndFilesAboveFiveMegabytesBeforeUpdatingTheAccount() throws IOException {
         for (var invalid : new MockMultipartFile[] {
                 photo("image/gif", png),

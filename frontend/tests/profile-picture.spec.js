@@ -28,7 +28,7 @@ async function mockProfile(page) {
   await page.route(`**${photoUrl}`, (route) => route.fulfill({ contentType: "image/png", body: picture }));
 }
 
-test("saves and reloads a profile photo and bio, and shows them on the seller profile", async ({ page }) => {
+test("persists a custom or default photo and bio on both profile views", async ({ page }) => {
   let saved = { ...profile };
   await mockProfile(page);
   await page.route("**/api/v1/users/me", (route) => {
@@ -40,6 +40,10 @@ test("saves and reloads a profile photo and bio, and shows them on the seller pr
     return route.fulfill({ json: saved });
   });
   await page.route("**/api/v1/users/me/profile-picture", (route) => {
+    if (route.request().method() === "DELETE") {
+      saved = { ...saved, profilePictureUrl: null };
+      return route.fulfill({ status: 204 });
+    }
     expect(route.request().method()).toBe("PUT");
     expect(route.request().headers()["content-type"]).toContain("multipart/form-data");
     expect(route.request().postDataBuffer().toString()).toContain('name="file"; filename="avatar.png"');
@@ -76,6 +80,18 @@ test("saves and reloads a profile photo and bio, and shows them on the seller pr
   await expect(seller.getByRole("img", { name: "Profile photo" })).toBeVisible();
   await expect(seller.getByText("New campus bio")).toBeVisible();
   await expect(page.getByRole("button", { name: "Change photo" })).toHaveCount(0);
+
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "Use default photo" }).click();
+  await expect(page.getByText("Default profile photo restored.")).toBeVisible();
+  await expect(page.locator(".profile-avatar")).toHaveText("AM");
+  await page.reload();
+  await expect(page.locator(".profile-avatar")).toHaveText("AM");
+  await expect(page.getByRole("button", { name: "Use default photo" })).toHaveCount(0);
+
+  await page.goto("/sellers/alex");
+  await expect(seller.locator(".seller-profile__avatar")).toHaveText("AM");
+  await expect(seller.getByText("New campus bio")).toBeVisible();
 });
 
 test("preserves the default photo and reports invalid or failed uploads", async ({ page }) => {
