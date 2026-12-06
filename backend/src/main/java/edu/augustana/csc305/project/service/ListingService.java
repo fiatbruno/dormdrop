@@ -293,13 +293,12 @@ public class ListingService {
 
         User viewer = email == null ? null : currentUser(email);
         listing = visibility.view(listing, viewer);
-        String sellerName = listing.getOwnerId() == null
+        User seller = listing.getOwnerId() == null
                 ? null
-                : userRepository.findById(listing.getOwnerId())
-                    .map(User::getName)
-                    .orElse(null);
+                : userRepository.findById(listing.getOwnerId()).orElse(null);
 
-        return ListingDetailsResponse.from(listing, sellerName);
+        return ListingDetailsResponse.from(listing, seller == null ? null : seller.getName(),
+                seller == null ? null : seller.getProfilePictureUrl());
     }
 
 }

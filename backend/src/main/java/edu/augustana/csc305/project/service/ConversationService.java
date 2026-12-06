@@ -191,7 +191,8 @@ public class ConversationService {
         if (offer == null) offer = mongoTemplate.findOne(Query.query(participants).with(newest), OfferNegotiation.class);
         return new ConversationResponse(conversation.getId().toHexString(), current.getId().toHexString(),
                 new ConversationResponse.Participant(other == null ? "Deleted account" : other.getName(),
-                        other != null && other.isEmailVerified(), other == null, other == null ? null : otherId.toHexString()),
+                        other != null && other.isEmailVerified(), other == null, other == null ? null : otherId.toHexString(),
+                        other == null ? null : other.getProfilePictureUrl()),
                 summary, preview,
                 conversation.getCreatedAt(), conversation.getLastMessageAt(), unread,
                 offer == null || other == null ? null : OfferDtos.from(offer),

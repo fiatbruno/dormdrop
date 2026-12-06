@@ -1,5 +1,7 @@
 import api from "./client";
 
+export const profilePictureUpdatesTopic = "/topic/profile-pictures";
+
 const path = (id) => `/conversations/${encodeURIComponent(id)}`;
 
 export const startConversation = async (listingId) =>

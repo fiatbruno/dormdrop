@@ -5,6 +5,7 @@ import { getSellerReviews } from "../../api/profileApi";
 import Footer from "../../components/Footer/Footer";
 import Navbar from "../../components/Navbar/Navbar";
 import ProfileAvatar from "../../components/ProfileAvatar/ProfileAvatar";
+import useMarketplaceUpdates from "../../hooks/useMarketplaceUpdates";
 import "./SellerProfile.css";
 
 const monthAndYear = new Intl.DateTimeFormat("en-US", {
@@ -52,11 +53,17 @@ function SellerReviews({ sellerId, page, listingContext }) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
+  useMarketplaceUpdates((updatedUserId) => {
+    if (!updatedUserId || updatedUserId === sellerId.toLowerCase()) setAttempt((previous) => previous + 1);
+  }, { profilePictures: true });
+
   useEffect(() => {
     const controller = new AbortController();
     getSellerReviews(sellerId, page, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) setProfile(result);
+        if (controller.signal.aborted) return;
+        setProfile(result);
+        setError("");
       })
       .catch((failure) => {
         if (controller.signal.aborted) return;

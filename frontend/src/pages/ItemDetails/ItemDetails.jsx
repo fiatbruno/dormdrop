@@ -1,11 +1,12 @@
 import { startConversation } from "../../api/messagingApi";
 import useAuth from "../../hooks/useAuth";
-import useListingUpdates from "../../hooks/useListingUpdates";
+import useMarketplaceUpdates from "../../hooks/useMarketplaceUpdates";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { ImageOff, Share2, UserRound } from "lucide-react";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
+import ProfileAvatar from "../../components/ProfileAvatar/ProfileAvatar";
 import { PhotoGallery } from "../../components/ListingPhotos";
 import SimilarListings from "./SimilarListings";
 import ReportListing from "../../components/ReportListing/ReportListing";
@@ -134,7 +135,15 @@ function ItemDetailsContent({ id }) {
   const [offerAttempt, setOfferAttempt] = useState(0);
   const offerIdempotencyKey = useRef(null);
   const [favoriteAttempt, setFavoriteAttempt] = useState(0);
-  useListingUpdates(() => setAttempt((value) => value + 1));
+  const listingOwnerId =
+    typeof listing?.ownerId === "string"
+      ? listing.ownerId
+      : String(listing?.ownerId?.$oid || listing?.ownerId?.hexString || "");
+  useMarketplaceUpdates((updatedUserId) => {
+    if (!updatedUserId || !listingOwnerId || updatedUserId === listingOwnerId.toLowerCase()) {
+      setAttempt((value) => value + 1);
+    }
+  }, { listings: true, profilePictures: true });
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -249,10 +258,6 @@ function ItemDetailsContent({ id }) {
           timeZone: "UTC",
         }).format(date)
       : "";
-  const listingOwnerId =
-    typeof listing?.ownerId === "string"
-      ? listing.ownerId
-      : String(listing?.ownerId?.$oid || listing?.ownerId?.hexString || "");
   const isOwner =
     currentUserId != null && listingOwnerId === String(currentUserId);
   const canActAsBuyer = !isOwner && !listing?.sellerHidden;
@@ -480,9 +485,12 @@ function ItemDetailsContent({ id }) {
                   </p>
                   <div className="item-seller">
                     <div className="item-seller-heading">
-                      <span className="item-avatar">
-                        <UserRound size={20} aria-hidden="true" />
-                      </span>
+                      <ProfileAvatar
+                        name={listing.sellerName}
+                        photoUrl={listing.sellerProfilePictureUrl}
+                        className="item-avatar"
+                        fallback={<UserRound size={20} aria-hidden="true" />}
+                      />
                       <div>
                         <h2>{listing.sellerName || "Seller unavailable"}</h2>
                         <p className="item-muted">Verified Student</p>

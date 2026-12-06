@@ -1,7 +1,7 @@
 import ListingImage from "../ListingImage";
 import "./ProfileAvatar.css";
 
-export default function ProfileAvatar({ name, photoUrl, className }) {
+export default function ProfileAvatar({ name, photoUrl, className, fallback }) {
   const initials = (name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2)
     .map((part) => [...part][0]).join("").toUpperCase() || "?";
 
@@ -11,7 +11,7 @@ export default function ProfileAvatar({ name, photoUrl, className }) {
         src={photoUrl}
         alt="Profile photo"
         className="member-profile-avatar__image"
-        fallback={<span aria-hidden="true">{initials}</span>}
+        fallback={fallback ?? <span aria-hidden="true">{initials}</span>}
       />
     </div>
   );

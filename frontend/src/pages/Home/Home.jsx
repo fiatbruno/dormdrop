@@ -8,7 +8,7 @@ import MarketplaceFilters from "../../components/MarketplaceFilters/MarketplaceF
 import ProductCard from "../../components/ProductCard/ProductCard";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
-import useListingUpdates from "../../hooks/useListingUpdates";
+import useMarketplaceUpdates from "../../hooks/useMarketplaceUpdates";
 
 import {
   emptyFilters,
@@ -48,9 +48,7 @@ function Home() {
   const [favoriteError, setFavoriteError] = useState("");
   const [listingAttempt, setListingAttempt] = useState(0);
 
-  useListingUpdates(() =>
-    setListingAttempt((value) => value + 1)
-  );
+  useMarketplaceUpdates(() => setListingAttempt((value) => value + 1), { listings: true });
 
   useEffect(() => {
     let cancelled = false;

@@ -100,6 +100,13 @@ export default function useMessaging(id, refreshPickups) {
 
   const refresh = useCallback(() => Promise.all([refreshList(), refreshThread()]), [refreshList, refreshThread]);
   const connection = useMessageSocket(event => {
+    if (event.type === 'PROFILE_PICTURE_CHANGED') {
+      if (listLoading || conversations.some(item => item.participant.id === event.userId)) void refreshList();
+      if (selected.current && (thread.id !== selected.current || thread.conversation?.participant.id === event.userId)) {
+        void refreshThread();
+      }
+      return;
+    }
     void refreshList();
     if (event.type === 'PICKUP_PROPOSALS_CHANGED') {
       if (event.conversationId === selected.current) void refreshPickups(selected.current);
