@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { Client } from "@stomp/stompjs";
-import { websocketUrl } from "../api/messagingApi";
+import { profilePictureUpdatesTopic, websocketUrl } from "../api/messagingApi";
 import { tokenExpiresAt } from "../auth/session";
 import useAuth from "./useAuth";
 
-export default function useListingUpdates(onUpdate) {
+export default function useMarketplaceUpdates(onUpdate, { listings = false, profilePictures = false }) {
   const { token } = useAuth();
   const callback = useRef(onUpdate);
   useLayoutEffect(() => { callback.current = onUpdate; }, [onUpdate]);
@@ -27,19 +27,26 @@ export default function useListingUpdates(onUpdate) {
       },
       onConnect: () => {
         if (!active) return;
-        client.subscribe("/topic/listings", () => {
-          if (active) callback.current();
-        });
+        if (listings) {
+          client.subscribe("/topic/listings", () => {
+            if (active) callback.current();
+          });
+        }
+        if (profilePictures) {
+          client.subscribe(profilePictureUpdatesTopic, (frame) => {
+            if (active) callback.current(frame.body);
+          });
+        }
         callback.current();
       },
     });
     client.activate();
-    // Also recover from missed events or a temporarily unavailable connection.
-    const timer = window.setInterval(() => callback.current(), 15000);
+    // Keep listing pages usable when the connection is temporarily unavailable.
+    const timer = listings ? window.setInterval(() => callback.current(), 15000) : null;
     return () => {
       active = false;
       window.clearInterval(timer);
       void client.deactivate();
     };
-  }, [token]);
+  }, [token, listings, profilePictures]);
 }

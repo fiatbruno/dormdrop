@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.HttpStatus;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -26,6 +27,7 @@ import static org.mockito.Mockito.*;
 class ProfilePictureServiceTest {
     @TempDir Path uploads;
     private final UserRepository users = mock(UserRepository.class);
+    private final SimpMessagingTemplate messaging = mock(SimpMessagingTemplate.class);
     private final User owner = new User(new ObjectId(), "Member", "member@augustana.edu", "test");
     private ImageStorageService storage;
     private ProfilePictureService pictures;
@@ -34,7 +36,7 @@ class ProfilePictureServiceTest {
     @BeforeEach
     void setUp() throws IOException {
         storage = new ImageStorageService(uploads.toString(), "/api/v1");
-        pictures = new ProfilePictureService(users, storage);
+        pictures = new ProfilePictureService(users, storage, messaging);
         var bytes = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(12, 12, BufferedImage.TYPE_INT_RGB), "png", bytes);
         png = bytes.toByteArray();
@@ -48,7 +50,9 @@ class ProfilePictureServiceTest {
         when(users.replaceProfilePicture(eq(owner.getId()), anyString())).thenReturn(Optional.of(owner));
 
         String next = pictures.replace(owner.getEmail(), photo("image/png", png));
-        verify(users).replaceProfilePicture(owner.getId(), next);
+        var order = inOrder(users, messaging);
+        order.verify(users).replaceProfilePicture(owner.getId(), next);
+        order.verify(messaging).convertAndSend(ProfilePictureService.UPDATES_TOPIC, owner.getId().toHexString());
         assertNotEquals(old, next);
         assertTrue(Files.isRegularFile(uploads.resolve(filename(next))));
         assertFalse(Files.exists(uploads.resolve(filename(old))));
@@ -62,7 +66,9 @@ class ProfilePictureServiceTest {
 
         pictures.useDefault(owner.getEmail());
 
-        verify(users).replaceProfilePicture(owner.getId(), null);
+        var order = inOrder(users, messaging);
+        order.verify(users).replaceProfilePicture(owner.getId(), null);
+        order.verify(messaging).convertAndSend(ProfilePictureService.UPDATES_TOPIC, owner.getId().toHexString());
         assertFalse(Files.exists(uploads.resolve(filename(old))));
     }
 
@@ -77,6 +83,7 @@ class ProfilePictureServiceTest {
                     () -> pictures.replace(owner.getEmail(), invalid)).getStatusCode());
         }
         verify(users, never()).replaceProfilePicture(any(), any());
+        verifyNoInteractions(messaging);
         try (var files = Files.list(uploads)) {
             assertEquals(0, files.count());
         }
@@ -87,6 +94,7 @@ class ProfilePictureServiceTest {
         when(users.replaceProfilePicture(eq(owner.getId()), anyString())).thenReturn(Optional.empty());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
                 () -> pictures.replace(owner.getEmail(), photo("image/png", png))).getStatusCode());
+        verifyNoInteractions(messaging);
         try (var files = Files.list(uploads)) {
             assertEquals(0, files.count());
         }

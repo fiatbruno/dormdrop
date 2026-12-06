@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
 import useAuth from './useAuth';
 import { tokenExpiresAt } from '../auth/session';
-import { websocketUrl } from '../api/messagingApi';
+import { profilePictureUpdatesTopic, websocketUrl } from '../api/messagingApi';
 
 export default function useMessageSocket(onEvent, onReconnect) {
   const { token } = useAuth();
@@ -31,6 +31,9 @@ export default function useMessageSocket(onEvent, onReconnect) {
               callbacks.current.onEvent(event);
             }
           } catch { /* Ignore malformed events; REST remains authoritative. */ }
+        });
+        client.subscribe(profilePictureUpdatesTopic, frame => {
+          if (active) callbacks.current.onEvent({ type: 'PROFILE_PICTURE_CHANGED', userId: frame.body });
         });
         callbacks.current.onReconnect();
       },

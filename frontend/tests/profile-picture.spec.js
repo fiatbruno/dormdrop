@@ -16,9 +16,9 @@ const profile = {
   capabilities: ["MARKETPLACE"],
 };
 
-async function mockProfile(page) {
+async function mockProfile(page, userId = profile.id) {
   const token = Buffer.from(JSON.stringify({
-    id: profile.id,
+    id: userId,
     exp: Math.floor(Date.now() / 1000) + 3600,
   })).toString("base64url");
   await page.addInitScript((value) => localStorage.setItem("token", value), `test.${token}.signature`);
@@ -28,8 +28,9 @@ async function mockProfile(page) {
   await page.route(`**${photoUrl}`, (route) => route.fulfill({ contentType: "image/png", body: picture }));
 }
 
-test("persists a custom or default photo and bio on both profile views", async ({ page }) => {
+test("persists profile edits and updates another account's open seller profile", async ({ page, browser, baseURL }) => {
   let saved = { ...profile };
+  let notifyViewer;
   await mockProfile(page);
   await page.route("**/api/v1/users/me", (route) => {
     if (route.request().method() === "PUT") {
@@ -42,15 +43,20 @@ test("persists a custom or default photo and bio on both profile views", async (
   await page.route("**/api/v1/users/me/profile-picture", (route) => {
     if (route.request().method() === "DELETE") {
       saved = { ...saved, profilePictureUrl: null };
+      notifyViewer();
       return route.fulfill({ status: 204 });
     }
     expect(route.request().method()).toBe("PUT");
     expect(route.request().headers()["content-type"]).toContain("multipart/form-data");
     expect(route.request().postDataBuffer().toString()).toContain('name="file"; filename="avatar.png"');
     saved = { ...saved, profilePictureUrl: photoUrl };
+    notifyViewer();
     return route.fulfill({ json: { profilePictureUrl: photoUrl } });
   });
-  await page.route("**/api/v1/users/alex/seller-reviews?*", (route) => route.fulfill({ json: {
+
+  const viewer = await browser.newPage({ baseURL });
+  await mockProfile(viewer, "taylor");
+  await viewer.route("**/api/v1/users/alex/seller-reviews?*", (route) => route.fulfill({ json: {
     sellerName: saved.name,
     sellerBio: saved.aboutYou,
     profilePictureUrl: saved.profilePictureUrl,
@@ -58,6 +64,23 @@ test("persists a custom or default photo and bio on both profile views", async (
     reviewCount: 0,
     hasMore: false,
   } }));
+  await viewer.routeWebSocket("**/api/v1/ws", (socket) => {
+    socket.onMessage((data) => {
+      const frame = String(data);
+      if (frame.startsWith("CONNECT\n")) socket.send("CONNECTED\nversion:1.2\nheart-beat:0,0\n\n\0");
+      if (frame.startsWith("SUBSCRIBE\n") && frame.includes("destination:/topic/profile-pictures")) {
+        const subscription = frame.match(/^id:(.+)$/m)[1];
+        let messageId = 0;
+        notifyViewer = () => socket.send(
+          `MESSAGE\nsubscription:${subscription}\nmessage-id:profile-${++messageId}\ndestination:/topic/profile-pictures\n\nalex\0`,
+        );
+      }
+    });
+  });
+  await viewer.goto("/sellers/alex");
+  const seller = viewer.getByRole("complementary", { name: "About the seller" });
+  await expect(seller.locator(".seller-profile__avatar")).toHaveText("AM");
+  await expect.poll(() => Boolean(notifyViewer)).toBe(true);
 
   await page.goto("/profile");
   await expect(page.locator(".profile-avatar")).toHaveText("AM");
@@ -68,6 +91,7 @@ test("persists a custom or default photo and bio on both profile views", async (
   await (await chooser).setFiles({ name: "avatar.png", mimeType: "image/png", buffer: picture });
   await expect(page.getByText("Profile photo updated.")).toBeVisible();
   await expect(page.getByRole("img", { name: "Profile photo" })).toBeVisible();
+  await expect(seller.getByRole("img", { name: "Profile photo" })).toBeVisible();
   await expect(page.getByLabel("About you")).toHaveValue("New campus bio");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Profile updated successfully!")).toBeVisible();
@@ -75,23 +99,18 @@ test("persists a custom or default photo and bio on both profile views", async (
   await expect(page.getByLabel("About you")).toHaveValue("New campus bio");
   await expect(page.getByRole("img", { name: "Profile photo" })).toBeVisible();
 
-  await page.goto("/sellers/alex");
-  const seller = page.getByRole("complementary", { name: "About the seller" });
-  await expect(seller.getByRole("img", { name: "Profile photo" })).toBeVisible();
-  await expect(seller.getByText("New campus bio")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Change photo" })).toHaveCount(0);
+  await expect(viewer.getByRole("button", { name: "Change photo" })).toHaveCount(0);
 
-  await page.goto("/profile");
   await page.getByRole("button", { name: "Use default photo" }).click();
   await expect(page.getByText("Default profile photo restored.")).toBeVisible();
   await expect(page.locator(".profile-avatar")).toHaveText("AM");
+  await expect(seller.locator(".seller-profile__avatar")).toHaveText("AM");
+  await expect(seller.getByText("New campus bio")).toBeVisible();
   await page.reload();
   await expect(page.locator(".profile-avatar")).toHaveText("AM");
   await expect(page.getByRole("button", { name: "Use default photo" })).toHaveCount(0);
 
-  await page.goto("/sellers/alex");
-  await expect(seller.locator(".seller-profile__avatar")).toHaveText("AM");
-  await expect(seller.getByText("New campus bio")).toBeVisible();
+  await viewer.close();
 });
 
 test("preserves the default photo and reports invalid or failed uploads", async ({ page }) => {

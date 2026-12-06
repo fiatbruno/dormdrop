@@ -4,6 +4,7 @@ import { Ellipsis, Tag } from "lucide-react";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
 import ListingImage from "../../components/ListingImage";
+import ProfileAvatar from "../../components/ProfileAvatar/ProfileAvatar";
 import useMessaging from "../../hooks/useMessaging";
 import {
   getMyReportedMessageIds,
@@ -21,14 +22,6 @@ import ExchangeFlow from "../../components/ExchangeDialog/ExchangeFlow";
 import "./Messages.css";
 import OfferNegotiation from "../../components/OfferNegotiation/OfferNegotiation";
 
-const initials = (name) =>
-  (name || "Member")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
 const dateLabel = (date) =>
   new Date(date).toLocaleDateString(undefined, {
     month: "short",
@@ -558,10 +551,12 @@ export default function Messages() {
                     conversation.id === conversationId ? "page" : undefined
                   }
                 >
-                  <span className="messages-avatar" aria-hidden="true">
-                    {initials(conversation.participant.name)}
-                  </span>
-                  <div>
+                  <ProfileAvatar
+                    name={conversation.participant.name}
+                    photoUrl={conversation.participant.profilePictureUrl}
+                    className="messages-avatar"
+                  />
+                  <div className="messages-conversation-content">
                     <div className="messages-conversation-top">
                       <strong>{conversation.participant.name}</strong>
                       <time dateTime={conversation.lastMessageAt}>
@@ -614,9 +609,11 @@ export default function Messages() {
                   chat.conversation && (
                     <>
                       <header className="messages-chat-heading">
-                        <span className="messages-avatar" aria-hidden="true">
-                          {initials(chat.conversation.participant.name)}
-                        </span>
+                        <ProfileAvatar
+                          name={participant.name}
+                          photoUrl={participant.profilePictureUrl}
+                          className="messages-avatar"
+                        />
                         <div>
                           <h2>{chat.conversation.participant.name}</h2>
                           <p>

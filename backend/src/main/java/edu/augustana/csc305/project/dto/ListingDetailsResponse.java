@@ -22,17 +22,19 @@ public record ListingDetailsResponse(
         String ownerId,
         String reservedOfferId,
         String sellerName,
+        String sellerProfilePictureUrl,
         edu.augustana.csc305.project.model.ModerationTypes.Visibility moderationVisibility,
         boolean sellerHidden,
         boolean restricted
 ) {
-    public static ListingDetailsResponse from(Listing listing, String sellerName) {
+    public static ListingDetailsResponse from(Listing listing, String sellerName, String sellerProfilePictureUrl) {
         return new ListingDetailsResponse(
                 listing.getIdString(), listing.getTitle(), listing.getDescription(),
                 listing.getCategory(), listing.getPrice(), listing.getCondition(),
                 listing.getPickupArea(), listing.getListingType(), listing.getImageUrl(), listing.getImageUrls(),
                 listing.getListedOn(), listing.getStatus(), listing.getOwnerId() == null ? null : listing.getOwnerId().toHexString(),
                 listing.getReservedOfferId() == null ? null : listing.getReservedOfferId().toHexString(), sellerName,
+                sellerProfilePictureUrl,
                 listing.getModerationVisibility(), listing.isSellerHidden(), listing.getModerationVisibility() != edu.augustana.csc305.project.model.ModerationTypes.Visibility.VISIBLE
         );
     }

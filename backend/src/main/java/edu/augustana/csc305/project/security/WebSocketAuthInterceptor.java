@@ -1,5 +1,6 @@
 package edu.augustana.csc305.project.security;
 
+import edu.augustana.csc305.project.service.ProfilePictureService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import org.springframework.messaging.Message;
@@ -80,7 +81,8 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                     || auth instanceof org.springframework.security.authentication.AnonymousAuthenticationToken
                     || !("/user/queue/messages".equals(accessor.getDestination())
                             || "/user/queue/notifications".equals(accessor.getDestination())
-                            || "/topic/listings".equals(accessor.getDestination()))) {
+                            || "/topic/listings".equals(accessor.getDestination())
+                            || ProfilePictureService.UPDATES_TOPIC.equals(accessor.getDestination()))) {
                 throw new AccessDeniedException(
                         "You cannot subscribe to this destination."
                 );
