@@ -4,7 +4,9 @@ import { Link, NavLink } from "react-router-dom";
 
 import { Flag, MessageSquareWarning, Users, LayoutGrid, Search, Menu, X } from "lucide-react";
 
+import useAuth from "../../hooks/useAuth";
 import AdminLogout from "../AdminLogout";
+import ProfileAvatar from "../ProfileAvatar/ProfileAvatar";
 import "../../pages/Admin/AdminUserDetails.css";
 import "./AdminLayout.css";
 
@@ -41,6 +43,7 @@ export default function AdminLayout({
   showSearch = true,
   showUsers = true,
 }) {
+  const { profilePictureUrl } = useAuth();
   const [sidebarOpen, setSidebarOpen] =
     useState(false);
 
@@ -154,12 +157,14 @@ export default function AdminLayout({
               View marketplace
             </Link>
 
-            <span
-              className="admin-avatar"
-              aria-label="Admin account"
-            >
-              AD
-            </span>
+            <Link to="/profile" aria-label="Your profile">
+              <ProfileAvatar
+                photoUrl={profilePictureUrl}
+                className="admin-avatar"
+                alt=""
+                fallback={<span aria-hidden="true">AD</span>}
+              />
+            </Link>
           </div>
         </header>
 

@@ -1,6 +1,8 @@
 
 import {
+  useCallback,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -13,7 +15,7 @@ import {
   logout,
 } from "./session";
 
-import { verifyAdminSession } from "../api/adminAuthApi";
+import { getProfile } from "../api/profileApi";
 
 export default function AuthProvider({ children }) {
   const token = useSyncExternalStore(
@@ -21,59 +23,42 @@ export default function AuthProvider({ children }) {
     getToken
   );
 
-  const [adminStatus, setAdminStatus] = useState({
-    token: null,
-    isAdmin: false,
-    checking: false,
-  });
+  const [sessionProfile, setSessionProfile] = useState(null);
+  const profileRequestId = useRef(0);
+
+  const refreshSessionProfile = useCallback(async () => {
+    if (!token || getToken() !== token) return;
+
+    const requestId = ++profileRequestId.current;
+    const profile = await getProfile().catch(() => null);
+    if (requestId === profileRequestId.current && getToken() === token) {
+      setSessionProfile({ token, profile });
+    }
+  }, [token]);
 
   useEffect(() => {
-    let active = true;
-    let requestId = 0;
+    if (!token) return;
 
-    if (!token) {
-      return () => {
-        active = false;
-      };
-    }
-
-    async function checkPrivileges() {
-      const currentRequest = ++requestId;
-      const authorized = await verifyAdminSession();
-
-      if (active && currentRequest === requestId) {
-        setAdminStatus({
-          token,
-          isAdmin: authorized,
-          checking: false,
-        });
-      }
-    }
-
-    checkPrivileges();
+    void refreshSessionProfile();
     const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void checkPrivileges();
+      if (document.visibilityState === "visible") void refreshSessionProfile();
     };
     window.addEventListener("focus", refreshWhenVisible);
     window.addEventListener("online", refreshWhenVisible);
 
     return () => {
-      active = false;
+      profileRequestId.current += 1;
       window.removeEventListener("focus", refreshWhenVisible);
       window.removeEventListener("online", refreshWhenVisible);
     };
-  }, [token]);
+  }, [token, refreshSessionProfile]);
 
   const isAuthenticated = Boolean(token);
-
-  const adminChecking =
-    isAuthenticated &&
-    adminStatus.token !== token;
-
+  const profile = sessionProfile?.token === token ? sessionProfile.profile : null;
+  const adminChecking = isAuthenticated && sessionProfile?.token !== token;
   const isAdmin =
-    isAuthenticated &&
-    adminStatus.token === token &&
-    adminStatus.isAdmin;
+    Array.isArray(profile?.capabilities) &&
+    profile.capabilities.includes("VIEW_MEMBER_DIRECTORY");
 
   return (
     <AuthContext.Provider
@@ -82,6 +67,8 @@ export default function AuthProvider({ children }) {
         isAuthenticated,
         isAdmin,
         adminChecking,
+        profilePictureUrl: profile?.profilePictureUrl,
+        refreshSessionProfile,
         login,
         logout,
       }}

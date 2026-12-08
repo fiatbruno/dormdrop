@@ -22,6 +22,7 @@ import {
 
 import useAuth from "../../hooks/useAuth";
 import NotificationBell from "../NotificationBell/NotificationBell";
+import ProfileAvatar from "../ProfileAvatar/ProfileAvatar";
 import logo from "../../assets/Logo.png";
 
 import "./Navbar.css";
@@ -32,6 +33,7 @@ const defaultLinks = [
   { label: "Messages", to: "/messages" },
   { label: "Profile", to: "/profile" },
 ];
+const mobileQuery = "(max-width: 1000px)";
 
 function NavbarContent({
   variant = "marketplace",
@@ -42,35 +44,24 @@ function NavbarContent({
   links = defaultLinks,
   profilePath = "/profile",
 }) {
-  const { isAdmin } = useAuth();
+  const { isAdmin, profilePictureUrl } = useAuth();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia(mobileQuery).matches);
 
   const menuId = useId();
   const toggleRef = useRef(null);
 
   useEffect(() => {
-    const desktop = window.matchMedia(
-      "(min-width: 1001px)"
-    );
+    const mobile = window.matchMedia(mobileQuery);
 
-    const closeOnDesktop = () => {
-      if (desktop.matches) {
-        setMenuOpen(false);
-      }
+    const updateLayout = ({ matches }) => {
+      setIsMobile(matches);
+      if (!matches) setMenuOpen(false);
     };
 
-    desktop.addEventListener(
-      "change",
-      closeOnDesktop
-    );
-
-    return () => {
-      desktop.removeEventListener(
-        "change",
-        closeOnDesktop
-      );
-    };
+    mobile.addEventListener("change", updateLayout);
+    return () => mobile.removeEventListener("change", updateLayout);
   }, []);
 
   const closeMenu = () => setMenuOpen(false);
@@ -119,6 +110,21 @@ function NavbarContent({
       </header>
     );
   }
+
+  const profileLink = (
+    <Link
+      className="dormdrop-navbar__profile"
+      to={profilePath}
+      aria-label="Your profile"
+    >
+      <ProfileAvatar
+        photoUrl={profilePictureUrl}
+        className="dormdrop-navbar__avatar"
+        alt=""
+        fallback={<UserRound size={18} aria-hidden="true" />}
+      />
+    </Link>
+  );
 
   return (
     <header
@@ -202,16 +208,7 @@ function NavbarContent({
             )
           )}
 
-          <Link
-            className="dormdrop-navbar__profile dormdrop-navbar__profile--mobile"
-            to={profilePath}
-            aria-label="Your profile"
-          >
-            <UserRound
-              size={18}
-              aria-hidden="true"
-            />
-          </Link>
+          {isMobile && profileLink}
         </nav>
 
         <div className="dormdrop-navbar__actions">
@@ -228,16 +225,7 @@ function NavbarContent({
             List item
           </Link>
 
-          <Link
-            className="dormdrop-navbar__profile"
-            to={profilePath}
-            aria-label="Your profile"
-          >
-            <UserRound
-              size={18}
-              aria-hidden="true"
-            />
-          </Link>
+          {!isMobile && profileLink}
 
           <button
             ref={toggleRef}

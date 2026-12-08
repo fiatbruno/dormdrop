@@ -91,6 +91,8 @@ test("dashboard links select the requested queue filters", async ({ page }) => {
   await expect(page.getByLabel("Priority")).toHaveValue("HIGH");
   await expect(page.getByRole("heading", { name: "Open cases" })).toBeVisible();
 
+  const sidebarToggle = page.getByRole("button", { name: "Open sidebar" });
+  if (await sidebarToggle.isVisible()) await sidebarToggle.click();
   await page.getByRole("link", { name: "Overview" }).click();
   const allReportsRequest = page.waitForRequest((request) => {
     const url = new URL(request.url());

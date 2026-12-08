@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import useAuth from "./useAuth";
 import {
   getProfile,
   getMyListings,
@@ -12,6 +13,7 @@ import {
 } from "../api/profileApi";
 
 export default function useProfile() {
+  const { refreshSessionProfile } = useAuth();
   const [user, setUser] = useState(null);
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -106,6 +108,7 @@ export default function useProfile() {
     }
     profileRevision.current += 1;
     setUser((previous) => previous && { ...previous, profilePictureUrl });
+    void refreshSessionProfile();
   }
 
   async function handleUpdateStatus(id, status) {
