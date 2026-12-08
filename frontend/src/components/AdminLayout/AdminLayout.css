@@ -44,7 +44,16 @@
 .admin-search input { font-size: 13px; }
 .admin-top-actions { margin-left: auto; gap: 16px; }
 .admin-top-actions a { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
-.admin-avatar { display: grid; place-items: center; width: 54px; height: 26px; padding: 0; border-radius: 5px; background: #edf4fa; font-weight: 500; }
+.admin-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: #edf4fa;
+  font-weight: 500;
+}
 .admin-content { max-width: 1440px; padding: 30px 28px 72px; }
 .admin-page button:focus-visible, .admin-page a:focus-visible { outline: 3px solid #78aaf0; outline-offset: 3px; }
 
