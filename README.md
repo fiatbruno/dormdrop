@@ -76,4 +76,4 @@ GitHub Actions runs Maven tests and Playwright tests. Run `mvn test` from `backe
 
 ## Team
 
-Four students built DormDrop for CSC 305 at Augustana College. Girishya Fiat Bruno worked on the React UI and real-time messaging and maintained the repository. [Contributors](https://github.com/fiatbruno/dormdrop/graphs/contributors) · [Contributing guide](CONTRIBUTING.md)
+Four students built DormDrop for CSC 305 at Augustana College. Fiat Bruno worked on the React UI and real-time messaging and maintained the repository. [Contributors](https://github.com/fiatbruno/dormdrop/graphs/contributors) · [Contributing guide](CONTRIBUTING.md)
