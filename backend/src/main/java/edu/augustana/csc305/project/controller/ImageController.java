@@ -33,6 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class ImageController {
 
     private static final int MAX_PHOTOS = 5;
+    private static final int MAX_DESCRIPTION_LENGTH = 250;
 
     private static final Logger log = LoggerFactory.getLogger(ImageController.class);
     private final ImageStorageService storage;
@@ -134,6 +135,7 @@ public class ImageController {
     public Map<String, Object> savePhotos(
             @PathVariable("listingId") String listingId,
             @RequestParam(name = "retainedImageUrls", defaultValue = "[]") String retainedImageUrls,
+            @RequestParam(name = "imageDescriptions", required = false) String imageDescriptions,
             @RequestParam(name = "files", required = false) List<MultipartFile> files,
             Authentication auth) {
         Listing listing = ownedListing(listingId, auth);
@@ -149,12 +151,18 @@ public class ImageController {
                     "Only photos already on this listing can be retained.");
         }
 
+        List<String> descriptions = imageDescriptions == null
+                ? null : parseDescriptions(imageDescriptions, total);
         List<String> added = new ArrayList<>();
         try {
             for (MultipartFile file : uploads) added.add(storage.storeListingPhoto(file));
             List<String> next = new ArrayList<>(retained);
             next.addAll(added);
-            listing.setImageUrls(next);
+            if (descriptions == null) {
+                listing.setImageUrls(next);
+            } else {
+                listing.setPhotos(next, descriptions);
+            }
             // @Version rejects concurrent edits. Save the whole collection together.
             listings.save(listing);
         } catch (RuntimeException failure) {
@@ -164,7 +172,26 @@ public class ImageController {
         }
         broadcastUpdate();
         // Unlinked files cannot be served; leave bytes for concurrent evidence retention.
-        return Map.of("imageUrls", listing.getImageUrls(), "imageUrl", listing.getImageUrl());
+        return Map.of("imageUrls", listing.getImageUrls(), "imageUrl", listing.getImageUrl(),
+                "imageDescriptions", listing.getImageDescriptions());
+    }
+
+    private List<String> parseDescriptions(String json, int count) {
+        try {
+            String[] values = JsonMapper.builder().build().readValue(json, String[].class);
+            if (values == null || values.length != count) throw new IllegalArgumentException();
+            List<String> descriptions = new ArrayList<>();
+            for (String value : values) {
+                if (value == null || value.length() > MAX_DESCRIPTION_LENGTH) {
+                    throw new IllegalArgumentException();
+                }
+                descriptions.add(value.strip());
+            }
+            return descriptions;
+        } catch (Exception invalid) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Provide one description per photo, up to 250 characters each.");
+        }
     }
 
     private List<String> parseRetainedUrls(String json) {
