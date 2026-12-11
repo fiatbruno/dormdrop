@@ -14,7 +14,7 @@ export function Photo({ photo, fallback, ...props }) {
     return () => URL.revokeObjectURL(next);
   }, [photo.file]);
   return photo.file ? (
-    <img {...props} src={url} />
+    <img {...props} src={url || undefined} />
   ) : (
     <ListingImage {...props} fallback={fallback} src={photo.url} />
   );
@@ -26,6 +26,7 @@ export function PhotoGallery({
   className = "preview-photo",
   fallback,
   onPhotoChange,
+  announcePosition = true,
 }) {
   const [selected, setSelected] = useState(0);
   const index = Math.min(selected, Math.max(0, photos.length - 1));
@@ -41,14 +42,14 @@ export function PhotoGallery({
               <Photo
                 photo={photo}
                 className={className}
-                alt={`${title?.trim() || "Listing"} - photo ${photoIndex + 1}`}
+                alt={photo.description?.trim() || `${title?.trim() || "Listing"} - photo ${photoIndex + 1}`}
                 fallback={fallback}
               />
             </div>
           ))
         : fallback}
       {photos.length > 1 && (
-        <div className="photo-navigation" aria-label="Photo navigation">
+        <div className="photo-navigation" role="group" aria-label="Photo navigation">
           <button
             type="button"
             aria-label="Previous photo"
@@ -58,9 +59,12 @@ export function PhotoGallery({
           >
             &lt;
           </button>
-          <span aria-live="polite">
-            {index + 1} / {photos.length}
-          </span>
+          <span aria-hidden="true">{index + 1} / {photos.length}</span>
+          {announcePosition && (
+            <span className="sr-only" role="status">
+              Photo {index + 1} of {photos.length}
+            </span>
+          )}
           <button
             type="button"
             aria-label="Next photo"
@@ -115,10 +119,24 @@ export default function ListingPhotos({
             <div className="listing-photo-entry" key={photo.key}>
               <Photo
                 photo={photo}
-                alt={photo.file?.name || ""}
+                alt=""
                 fallback={<span>Photo unavailable</span>}
               />
-              <span>{index === 0 ? "COVER PHOTO" : `PHOTO ${index + 1}`}</span>
+              <label>
+                {index === 0 ? "Cover photo" : `Photo ${index + 1}`} description
+                <input
+                  type="text"
+                  value={photo.description ?? ""}
+                  maxLength={250}
+                  disabled={disabled}
+                  onChange={(event) => {
+                    const description = event.target.value;
+                    onChange(photos.map((item) =>
+                      item.key === photo.key ? { ...item, description } : item
+                    ));
+                  }}
+                />
+              </label>
               <button
                 type="button"
                 disabled={disabled}
@@ -150,6 +168,7 @@ export default function ListingPhotos({
         </div>
         <p>{photos.length} of 5 photos * JPG or PNG * Up to 5 MB each</p>
         <p>Add up to 5 photos. The first photo is your cover.</p>
+        <p>Describe each photo for buyers who cannot see it. Include details such as scratches or missing parts.</p>
         <input
           ref={input}
           type="file"

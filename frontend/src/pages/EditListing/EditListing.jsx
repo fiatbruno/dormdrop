@@ -7,6 +7,7 @@ import {
   updateListing,
   saveListingPhotos,
 } from "../../api/marketplaceApi";
+import ListingTypeField from "../../components/ListingTypeField";
 import ListingPhotos, { PhotoGallery } from "../../components/ListingPhotos";
 import Navbar from "../../components/Navbar/Navbar";
 import Footer from "../../components/Footer/Footer";
@@ -103,9 +104,9 @@ export default function EditListing() {
           pickupLocation: data.pickupLocation || "",
         });
 
-        originalPhotos.current = data.images;
+        originalPhotos.current = data.photos;
         setPhotos(
-          data.images.map((url, index) => ({ key: `existing-${index}`, url })),
+          data.photos.map((photo, index) => ({ ...photo, key: `existing-${index}` })),
         );
 
         setStatus(data.sellerHidden ? "HIDDEN" : data.status || "AVAILABLE");
@@ -252,10 +253,10 @@ export default function EditListing() {
       : pickupSpots;
 
   return (
-    <main className="listing-page">
+    <div className="listing-page">
       <Navbar showSearch={false} />
 
-      <div className="listing-container">
+      <main id="main-content" tabIndex={-1} className="listing-container">
         <header className="listing-header">
           <h1>Edit your listing</h1>
           <p>Update the details, photos, and information for your listing.</p>
@@ -273,6 +274,7 @@ export default function EditListing() {
           <div className="listing-layout">
             <form className="listing-form" onSubmit={saveChanges}>
               <fieldset disabled={saving}>
+                <legend className="sr-only">Listing details</legend>
                 <h2>Photos</h2>
 
                 <ListingPhotos
@@ -370,29 +372,7 @@ export default function EditListing() {
                   </p>
                 </div>
 
-                <div className="field">
-                  <span className="field-label" id="listing-type-label">
-                    Listing type
-                  </span>
-
-                  <div
-                    className="type-buttons"
-                    role="group"
-                    aria-labelledby="listing-type-label"
-                  >
-                    {["For sale", "Free / Donate", "Trade"].map((type) => (
-                      <button
-                        key={type}
-                        type="button"
-                        className={form.listingType === type ? "active" : ""}
-                        aria-pressed={form.listingType === type}
-                        onClick={() => chooseType(type)}
-                      >
-                        {type}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <ListingTypeField value={form.listingType} onChange={chooseType} />
 
                 <div className="field-row">
                   <div className="field">
@@ -513,9 +493,9 @@ export default function EditListing() {
             Back to profile
           </button>
         )}
-      </div>
+      </main>
 
       <Footer />
-    </main>
+    </div>
   );
 }
