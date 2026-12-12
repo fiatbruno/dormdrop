@@ -80,7 +80,7 @@ export default function Signup() {
     <div id="signupPage" className="authPage">
       <Navbar variant="auth" authAction="login" />
 
-      <main className="signupMain authPage__main">
+      <main id="main-content" tabIndex={-1} className="signupMain authPage__main">
         <AuthLeftPanel />
 
         <div className="signupRight authPage__form">
@@ -104,7 +104,6 @@ export default function Signup() {
                 <input
                   id="displayName"
                   type="text"
-                  placeholder="Alex Morgan"
                   aria-describedby={errors.displayName ? "displayName-error" : undefined}
                   aria-invalid={Boolean(errors.displayName)}
                   {...register("displayName")}
@@ -126,7 +125,6 @@ export default function Signup() {
                 <input
                   id="email"
                   type="email"
-                  placeholder="you@college.edu"
                   aria-describedby={errors.email ? "email-error email-help" : "email-help"}
                   aria-invalid={Boolean(errors.email)}
                   {...register("email")}
@@ -154,7 +152,6 @@ export default function Signup() {
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="••••••••••••"
                   aria-describedby={errors.password ? "password-error password-help" : "password-help"}
                   aria-invalid={Boolean(errors.password)}
                   {...register("password")}
@@ -194,7 +191,6 @@ export default function Signup() {
                 <input
                   id="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
-                  placeholder="••••••••••••"
                   aria-describedby={errors.confirmPassword ? "confirmPassword-error" : undefined}
                   aria-invalid={Boolean(errors.confirmPassword)}
                   {...register("confirmPassword")}

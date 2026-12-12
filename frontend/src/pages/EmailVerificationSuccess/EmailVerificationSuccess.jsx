@@ -27,7 +27,7 @@ export default function EmailVerificationSuccess() {
     <div id="signupPage" className="authPage verificationPage">
       <Navbar variant="auth" authAction="login" />
 
-      <main className="signupMain authPage__main">
+      <main id="main-content" tabIndex={-1} className="signupMain authPage__main">
         <AuthLeftPanel />
 
         <div className="signupRight authPage__form">

@@ -118,7 +118,7 @@ function Login() {
       )}
       <Navbar variant="auth" />
 
-      <main className="loginMain authPage__main">
+      <main id="main-content" tabIndex={-1} className="loginMain authPage__main">
         <AuthLeftPanel />
 
         <div className="loginRight authPage__form">
@@ -145,7 +145,6 @@ function Login() {
                 <input
                   type="text"
                   id="email"
-                  placeholder="Joe@augustana.edu"
                   aria-describedby={errors.email ? "email-error email-help" : "email-help"}
                   aria-invalid={Boolean(errors.email)}
                   {...register("email")}
@@ -183,7 +182,6 @@ function Login() {
                       : "password"
                   }
                   id="password"
-                  placeholder="•••••••••••"
                   aria-describedby={errors.password ? "password-error" : undefined}
                   aria-invalid={Boolean(errors.password)}
                   {...register("password")}
