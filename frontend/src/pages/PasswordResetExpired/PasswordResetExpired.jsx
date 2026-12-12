@@ -49,7 +49,7 @@ export default function PasswordResetExpired() {
         <CircleAlert size={23} />
       </div>
 
-      <h2>Password reset link expired</h2>
+      <h1>Password reset link expired</h1>
 
       <p className="passwordResetPage__subtitle">
         Password-reset links expire after 5 minutes. Enter your campus email to

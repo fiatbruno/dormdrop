@@ -21,7 +21,7 @@ export default function PasswordResetLayout({
         </Link>
       </div>
 
-      <main className="authPage__main passwordResetPage__main">
+      <main id="main-content" tabIndex={-1} className="authPage__main passwordResetPage__main">
         <AuthLeftPanel />
 
         <section className="passwordResetPage__right">
