@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ShieldCheck, ChevronDown } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { createListing, updateListing, saveListingPhotos } from "../../api/marketplaceApi";
+import ListingTypeField from "../../components/ListingTypeField";
 import ListingPhotos, { PhotoGallery } from "../../components/ListingPhotos";
 import Footer from "../../components/Footer/Footer";
 import "./ListItem.css";
@@ -55,144 +56,16 @@ const pickupSpots = [
   "Westerlin Residence Hall / Outside main entrance",
 ];
 
-function Dropdown({
-  id,
-  label,
-  placeholder,
-  options,
-  value,
-  onChange,
-  disabled,
-}) {
-  const [open, setOpen] = useState(false);
-  const container = useRef(null);
-  const trigger = useRef(null);
-  const menu = useRef(null);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function closeOutside(event) {
-      if (!container.current?.contains(event.target)) {
-        setOpen(false);
-      }
-    }
-
-    document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const buttons = menu.current?.querySelectorAll("button");
-    const selected = options.indexOf(value);
-    buttons?.[selected >= 0 ? selected : 0]?.focus();
-  }, [open, options, value]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Close the active dropdown when its parent disables it.
-    if (disabled) setOpen(false);
-  }, [disabled]);
-
-  function selectOption(option) {
-    onChange(option);
-    setOpen(false);
-    trigger.current?.focus();
-  }
-
-  function handleKeys(event) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      setOpen(false);
-      trigger.current?.focus();
-      return;
-    }
-
-    const buttons = Array.from(menu.current?.querySelectorAll("button") || []);
-
-    const current = buttons.indexOf(document.activeElement);
-    let next;
-
-    if (event.key === "ArrowDown") next = (current + 1) % buttons.length;
-    if (event.key === "ArrowUp") {
-      next = (current - 1 + buttons.length) % buttons.length;
-    }
-    if (event.key === "Home") next = 0;
-    if (event.key === "End") next = buttons.length - 1;
-
-    if (next !== undefined && buttons.length) {
-      event.preventDefault();
-      buttons[next]?.focus();
-    }
-  }
-
+function ListingSelect({ id, label, placeholder, options, value, onChange }) {
   return (
-    <div
-      ref={container}
-      className="field dropdown"
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          setOpen(false);
-        }
-      }}
-    >
-      <label id={`${id}-label`} htmlFor={id}>
-        {label}
-      </label>
-
-      <button
-        ref={trigger}
-        id={id}
-        type="button"
-        className="dropdown-button"
-        disabled={disabled}
-        aria-expanded={open}
-        aria-controls={`${id}-options`}
-        aria-labelledby={`${id}-label ${id}-value`}
-        onClick={() => setOpen((previous) => !previous)}
-        onKeyDown={(event) => {
-          if (["ArrowDown", "ArrowUp"].includes(event.key)) {
-            event.preventDefault();
-            setOpen(true);
-          }
-        }}
-      >
-        <span
-          id={`${id}-value`}
-          className={value ? "" : "dropdown-placeholder"}
-        >
-          {value || placeholder}
-        </span>
-        <ChevronDown
-          size={16}
-          className={open ? "dropdown-arrow open" : "dropdown-arrow"}
-          aria-hidden="true"
-        />
-      </button>
-
-      {open && (
-        <div
-          ref={menu}
-          id={`${id}-options`}
-          className="dropdown-menu"
-          role="group"
-          aria-labelledby={`${id}-label`}
-          onKeyDown={handleKeys}
-        >
-          {options.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={value === option ? "selected" : ""}
-              aria-pressed={value === option}
-              onClick={() => selectOption(option)}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} name={id} value={value} onChange={onChange} required>
+        <option value="">{placeholder}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>{option}</option>
+        ))}
+      </select>
     </div>
   );
 }
@@ -259,7 +132,6 @@ function ListItemForm({ retryKey }) {
         restored.listingType = "For sale";
       }
 
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Restore the persisted draft after mounting.
       setForm(restored);
     } catch {
       setError("Could not restore your saved draft.");
@@ -433,9 +305,9 @@ function ListItemForm({ retryKey }) {
           ? `$${Number(form.price).toFixed(2)}`
           : "$0.00";
   return (
-    <main className="listing-page">
+    <div className="listing-page">
       <Navbar showSearch={false} />
-      <div className="listing-container">
+      <main id="main-content" tabIndex={-1} className="listing-container">
         <header className="listing-header">
           <h1>List a campus find</h1>
           <p>
@@ -446,6 +318,7 @@ function ListItemForm({ retryKey }) {
         <div className="listing-layout">
           <form className="listing-form" onSubmit={publishListing} noValidate>
             <fieldset disabled={loading}>
+              <legend className="sr-only">Listing details</legend>
               <h2>Photos</h2>
 
               {createdListingId && (
@@ -470,14 +343,13 @@ function ListItemForm({ retryKey }) {
               </div>
 
               <div className="field-row">
-                <Dropdown
+                <ListingSelect
                   id="category"
                   label="Category"
                   placeholder="Choose a category"
                   options={categories}
                   value={form.category}
-                  onChange={(value) => setField("category", value)}
-                  disabled={loading}
+                  onChange={updateField}
                 />
 
                 <div className="field">
@@ -541,28 +413,7 @@ function ListItemForm({ retryKey }) {
                 </p>
               </div>
 
-              <div className="field">
-                <span className="field-label" id="type-label">
-                  Listing type
-                </span>
-                <div
-                  className="type-buttons"
-                  role="group"
-                  aria-labelledby="type-label"
-                >
-                  {["For sale", "Free / Donate", "Trade"].map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      className={form.listingType === type ? "active" : ""}
-                      aria-pressed={form.listingType === type}
-                      onClick={() => selectType(type)}
-                    >
-                      {type}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <ListingTypeField value={form.listingType} onChange={selectType} />
 
               <div className="field-row">
                 <div className="field">
@@ -586,14 +437,13 @@ function ListItemForm({ retryKey }) {
                   />
                 </div>
 
-                <Dropdown
+                <ListingSelect
                   id="pickupLocation"
                   label="Campus pickup spot"
                   placeholder="Choose a pickup spot"
                   options={pickupSpots}
                   value={form.pickupLocation}
-                  onChange={(value) => setField("pickupLocation", value)}
-                  disabled={loading}
+                  onChange={updateField}
                 />
               </div>
 
@@ -663,10 +513,10 @@ function ListItemForm({ retryKey }) {
             </div>
           </aside>
         </div>
-      </div>
+      </main>
 
       <Footer />
-    </main>
+    </div>
   );
 }
 
