@@ -12,7 +12,7 @@ export default function ExchangeOverview({
   pickupLoading, pickupError, onRetryPickup, onProposePickup, onBack, onComplete,
 }) {
   return (
-    <main className="exchange-overview">
+    <main id="main-content" tabIndex={-1} className="exchange-overview">
       <header className="exchange-overview__heading">
         <h1>Your exchange</h1>
         <p>Keep pickup details and your agreed price together.</p>

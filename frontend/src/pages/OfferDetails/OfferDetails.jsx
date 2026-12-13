@@ -124,7 +124,7 @@ function OfferDetailsContent({ offerId }) {
     <div className="offer-details-shell">
       <Navbar showSearch={false} />
 
-      <main className="offer-details-page">
+      <main id="main-content" tabIndex={-1} className="offer-details-page">
         <Link to="/messages" className="offer-details-back">
           Back to messages
         </Link>
