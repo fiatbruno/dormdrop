@@ -58,7 +58,7 @@ function SavedItemsView({
   return (
     <div className="saved-shell">
       <Navbar showSearch={false} />
-      <main className="saved-page">
+      <main id="main-content" tabIndex={-1} className="saved-page">
         <header className="saved-heading">
           <div>
             <h1>Your saved finds</h1>
@@ -122,79 +122,81 @@ function SavedItemsView({
             </p>
           </div>
         ) : (
-          <div className="saved-grid">
+          <ul className="saved-grid" role="list">
             {visible.map((item) => {
               const pending = pendingIds.has(item.id);
               const path = getListingPath?.(item.id);
               return (
-                <article className="saved-card" key={item.id}>
-                  <PageLink to={path} className="saved-image-wrap" aria-label={`View ${item.title}`}>
-                    {item.imageUrl ? (
-                      <ListingImage
-                        src={item.imageUrl}
-                        alt={`View ${item.title}`}
-                        loading="lazy"
-                      />
-                    ) : null}
-                    <span
-                      className="saved-image-placeholder"
-                      aria-hidden="true"
-                    >
-                      DormDrop
-                    </span>
-                  </PageLink>
-                  <div className="saved-card-body">
-                    <p className="saved-category">
-                      {item.category || "Uncategorized"}
-                    </p>
-                    <h2><PageLink to={path}>{item.title}</PageLink></h2>
-                    <div className="saved-card-meta">
-                      <strong>
-                        {typeof item.price === "number"
-                          ? new Intl.NumberFormat("en-US", {
-                              style: "currency",
-                              currency: "USD",
-                              maximumFractionDigits: 2,
-                              minimumFractionDigits: 0,
-                            }).format(item.price)
-                          : item.price || "Price unavailable"}
-                      </strong>
+                <li key={item.id}>
+                  <article className="saved-card">
+                    <PageLink to={path} className="saved-image-wrap" aria-label={`View ${item.title}`}>
+                      {item.imageUrl ? (
+                        <ListingImage
+                          src={item.imageUrl}
+                          alt={`View ${item.title}`}
+                          loading="lazy"
+                        />
+                      ) : null}
                       <span
-                        className={`saved-status ${item.available === true ? "is-available" : ""}`}
+                        className="saved-image-placeholder"
+                        aria-hidden="true"
                       >
-                        {item.available === true
-                          ? "Available"
-                          : item.available === false
-                            ? "No longer available"
-                            : "Status unavailable"}
+                        DormDrop
                       </span>
+                    </PageLink>
+                    <div className="saved-card-body">
+                      <p className="saved-category">
+                        {item.category || "Uncategorized"}
+                      </p>
+                      <h2><PageLink to={path}>{item.title}</PageLink></h2>
+                      <div className="saved-card-meta">
+                        <strong>
+                          {typeof item.price === "number"
+                            ? new Intl.NumberFormat("en-US", {
+                                style: "currency",
+                                currency: "USD",
+                                maximumFractionDigits: 2,
+                                minimumFractionDigits: 0,
+                              }).format(item.price)
+                            : item.price || "Price unavailable"}
+                        </strong>
+                        <span
+                          className={`saved-status ${item.available === true ? "is-available" : ""}`}
+                        >
+                          {item.available === true
+                            ? "Available"
+                            : item.available === false
+                              ? "No longer available"
+                              : "Status unavailable"}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                  <div className="saved-card-actions">
-                    {path ? (
-                      <Link className="saved-view" to={path}>
-                        View listing
-                      </Link>
-                    ) : (
-                      <button className="saved-view" type="button" disabled>
-                        View listing
+                    <div className="saved-card-actions">
+                      {path ? (
+                        <Link className="saved-view" to={path}>
+                          View listing
+                        </Link>
+                      ) : (
+                        <button className="saved-view" type="button" disabled>
+                          View listing
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="saved-bookmark"
+                        aria-label={`Unsave ${item.title}`}
+                        disabled={pending || !onUnsave}
+                        aria-busy={pending}
+                        onClick={() => unsave(item.id)}
+                      >
+                        <Bookmark />
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      className="saved-bookmark"
-                      aria-label={`Unsave ${item.title}`}
-                      disabled={pending || !onUnsave}
-                      aria-busy={pending}
-                      onClick={() => unsave(item.id)}
-                    >
-                      <Bookmark />
-                    </button>
-                  </div>
-                </article>
+                    </div>
+                  </article>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
         <aside className="saved-note">
           <h2>Saved doesn't reserve an item</h2>

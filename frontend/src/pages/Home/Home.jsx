@@ -176,7 +176,7 @@ function Home() {
         }}
       />
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <section
           className="home-hero"
           aria-labelledby="home-hero-title"
@@ -299,18 +299,19 @@ function Home() {
                 </p>
 
                 {results.length > 0 ? (
-                  <div className="home-listing-grid">
+                  <ul className="home-listing-grid" role="list">
                     {results
                       .slice(0, visibleCount)
                       .map((product) => (
-                        <ProductCard
-                          key={product.id}
-                          product={product}
-                          saved={savedIds.includes(product.id)}
-                          onToggleSave={toggleSave}
-                        />
+                        <li key={product.id}>
+                          <ProductCard
+                            product={product}
+                            saved={savedIds.includes(product.id)}
+                            onToggleSave={toggleSave}
+                          />
+                        </li>
                       ))}
-                  </div>
+                  </ul>
                 ) : (
                   <p className="home-empty">
                     No listings found. Try adjusting
