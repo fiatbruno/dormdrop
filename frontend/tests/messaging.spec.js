@@ -105,6 +105,14 @@ async function openReportableConversation(
   ).toBeVisible();
 }
 
+test("message history identifies both senders and enables live updates after loading", async ({ page }) => {
+  await openReportableConversation(page);
+  const history = page.getByRole("log", { name: "Message history" });
+  await expect(history).toHaveAttribute("aria-live", "polite");
+  await expect(history.locator(".incoming .sr-only")).toHaveText("Alex Morgan:");
+  await expect(history.locator(".outgoing .sr-only")).toHaveText("You:");
+});
+
 test("conversations with a deleted account keep history and disable exchange actions", async ({ page }) => {
   await page.route("**/api/v1/conversations/conversation-1/pickup-proposals", (route) =>
     route.fulfill({ json: [{
