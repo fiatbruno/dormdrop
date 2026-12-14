@@ -30,20 +30,17 @@ export default function AdminProtectedRoute() {
 
   if (adminChecking) {
     return (
-      <div className="admin-loading">
-        Verifying administrator access...
-      </div>
+      <main id="main-content" tabIndex={-1} className="admin-loading">
+        <p role="status">Verifying administrator access...</p>
+      </main>
     );
   }
 
   if (!isAdmin) {
     return (
-      <main className="admin-loading" role="alert">
+      <main id="main-content" tabIndex={-1} className="admin-loading">
         <h1>Access denied</h1>
-        <p>
-          Your account does not have administrator
-          access.
-        </p>
+        <p role="alert">Your account does not have administrator access.</p>
       </main>
     );
   }

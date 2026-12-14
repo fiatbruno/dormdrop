@@ -1,9 +1,10 @@
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 
 import { Flag, MessageSquareWarning, Users, LayoutGrid, Search, Menu, X } from "lucide-react";
 
+import useMediaQuery from "../../hooks/useMediaQuery";
 import useAuth from "../../hooks/useAuth";
 import AdminLogout from "../AdminLogout";
 import ProfileAvatar from "../ProfileAvatar/ProfileAvatar";
@@ -47,9 +48,46 @@ export default function AdminLayout({
   const [sidebarOpen, setSidebarOpen] =
     useState(false);
 
+  const isMobile = useMediaQuery("(max-width: 800px)");
+  const openButton = useRef(null);
+  const closeButton = useRef(null);
+
+  const restoreFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (isMobile && sidebarOpen) closeButton.current?.focus();
+    if (isMobile && !sidebarOpen && restoreFocus.current) openButton.current?.focus();
+    restoreFocus.current = false;
+  }, [isMobile, sidebarOpen]);
+
+  function closeSidebar() {
+    restoreFocus.current = true;
+    setSidebarOpen(false);
+  }
+
+  const memberSearch = showSearch && (
+    <search className="admin-search">
+      <Search size={17} aria-hidden="true" />
+      <input
+        type="search"
+        placeholder="Search members by name or email"
+        value={search}
+        onChange={(event) => onSearchChange?.(event.target.value)}
+        aria-label="Search members by name or email"
+        readOnly={!onSearchChange}
+      />
+    </search>
+  );
+
   return (
     <div className="admin-page">
       <aside
+        id="admin-sidebar"
+        aria-label="Administration"
+        inert={isMobile && !sidebarOpen}
+        onKeyDown={(event) => {
+          if (isMobile && event.key === "Escape") closeSidebar();
+        }}
         className={`admin-sidebar ${
           sidebarOpen ? "admin-sidebar-open" : ""
         }`}
@@ -66,7 +104,8 @@ export default function AdminLayout({
           <button
             type="button"
             className="admin-mobile-close"
-            onClick={() => setSidebarOpen(false)}
+            ref={closeButton}
+            onClick={closeSidebar}
             aria-label="Close sidebar"
           >
             <X size={20} />
@@ -93,9 +132,7 @@ export default function AdminLayout({
               <NavLink
                 key={to}
                 to={to}
-                onClick={() =>
-                  setSidebarOpen(false)
-                }
+                onClick={closeSidebar}
                 className={({ isActive }) =>
                   `admin-nav-item ${
                     isActive ? "selected" : ""
@@ -115,11 +152,13 @@ export default function AdminLayout({
         </div>
       </aside>
 
-      <div className="admin-main">
+      <div className="admin-main" inert={isMobile && sidebarOpen}>
         <header className="admin-topbar">
           <button
             type="button"
             className="admin-menu-button"
+            ref={openButton}
+            aria-controls="admin-sidebar"
             onClick={() =>
               setSidebarOpen(true)
             }
@@ -133,24 +172,7 @@ export default function AdminLayout({
             {breadcrumb}
           </div>
 
-          {showSearch && (
-            <div className="admin-search">
-              <Search size={17} aria-hidden="true" />
-
-              <input
-                type="search"
-                placeholder="Search members by name or email"
-                value={search}
-                onChange={(event) =>
-                  onSearchChange?.(
-                    event.target.value
-                  )
-                }
-                aria-label="Search members by name or email"
-                readOnly={!onSearchChange}
-              />
-            </div>
-          )}
+          {!isMobile && memberSearch}
 
           <div className="admin-top-actions">
             <Link to="/home">
@@ -166,9 +188,11 @@ export default function AdminLayout({
               />
             </Link>
           </div>
+
+          {isMobile && memberSearch}
         </header>
 
-        <main className="admin-content">
+        <main id="main-content" tabIndex={-1} className="admin-content">
           {children}
         </main>
       </div>
