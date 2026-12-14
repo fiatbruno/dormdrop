@@ -82,3 +82,39 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+.navigation-help > a:focus,
+.navigation-help details:focus-within,
+.navigation-help details[open] {
+  position: fixed;
+  z-index: 1000;
+  top: 12px;
+  left: 12px;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 12px;
+  border: 2px solid #194278;
+  border-radius: 6px;
+  background: white;
+  color: #10295c;
+}
+
+.navigation-help details:not([open]):not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.navigation-help summary {
+  cursor: pointer;
+}
+
+.navigation-help p {
+  margin-top: 8px;
+}
+
+.navigation-help :focus-visible {
+  outline: 3px solid #194278;
+  outline-offset: 3px;
+}
