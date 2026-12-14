@@ -177,6 +177,31 @@ async function setupStaffPage(page, start = "/staff/reports/case-1") {
   return () => detailCalls;
 }
 
+test("the report case region keeps its name during loading, failure and retry", async ({ page }) => {
+  await loginAsStaff(page);
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  let retry = false;
+  await page.route("**/api/v1/admin/reports**", async route => {
+    if (!route.request().url().endsWith("/case-1")) {
+      return route.fulfill({ json: queuePage([], 0, 0) });
+    }
+    if (retry) return route.fulfill({ json: caseDetail() });
+    await pending;
+    return route.fulfill({ status: 404 });
+  });
+  await page.goto("/staff/reports/case-1", { waitUntil: "domcontentloaded" });
+  const region = page.getByRole("region", { name: "Report case", exact: true });
+  await expect(region.getByRole("status")).toHaveText("Loading case…");
+  release();
+  await expect(region.getByRole("alert")).toHaveText("This case is unavailable.");
+  retry = true;
+  await region.getByRole("button", { name: "Retry" }).click();
+  await expect(region.getByRole("heading", { name: "Report case" })).toBeVisible();
+  await expect(region.getByText("DD-1042")).toBeVisible();
+  await expect(page.getByRole("main")).toHaveCount(1);
+});
+
 test("own report status displays only sanitized fields from the API", async ({
   page,
 }) => {
