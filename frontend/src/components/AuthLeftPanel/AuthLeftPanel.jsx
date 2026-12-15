@@ -4,17 +4,17 @@ import "./AuthLeftPanel.css";
 
 function AuthLeftPanel() {
   return (
-    <div className="authLeftPanel">
+    <aside className="authLeftPanel" aria-labelledby="community-panel-title">
       <div className="communityBadge">
         <ShieldCheck className="shieldIcon" />
         <span>.edu community</span>
       </div>
 
-      <h1 className="authTitle">
+      <h2 id="community-panel-title" className="authTitle">
         Your campus.
         <br />
         Your next find.
-      </h1>
+      </h2>
 
       <p className="authDescription">
         Buy, sell, donate, and swap with students, faculty, and
@@ -35,7 +35,7 @@ function AuthLeftPanel() {
           Meet nearby and keep good finds on campus.
         </p>
       </div>
-    </div>
+    </aside>
   );
 }
 
