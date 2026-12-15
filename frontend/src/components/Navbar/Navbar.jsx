@@ -126,6 +126,53 @@ function NavbarContent({
     </Link>
   );
 
+  const actions = (
+    <div className="dormdrop-navbar__actions">
+      <NotificationBell />
+
+      <Link
+        className="dormdrop-navbar__list-item"
+        to="/list-an-item"
+      >
+        <Plus
+          size={18}
+          aria-hidden="true"
+        />
+        List item
+      </Link>
+
+      {!isMobile && profileLink}
+
+      <button
+        ref={toggleRef}
+        type="button"
+        className="dormdrop-navbar__toggle"
+        aria-label={
+          menuOpen
+            ? "Close navigation"
+            : "Open navigation"
+        }
+        aria-expanded={menuOpen}
+        aria-controls={menuId}
+        onClick={() =>
+          setMenuOpen((open) => !open)
+        }
+      >
+        {menuOpen ? (
+          <X
+            size={22}
+            aria-hidden="true"
+          />
+        ) : (
+          <Menu
+            size={22}
+            aria-hidden="true"
+          />
+        )}
+      </button>
+    </div>
+  );
+
   return (
     <header
       className={`dormdrop-navbar${
@@ -159,10 +206,10 @@ function NavbarContent({
           />
         </Link>
 
+        {isMobile && actions}
         {showSearch && (
-          <div
+          <search
             className="dormdrop-navbar__search"
-            role="search"
           >
             <Search
               size={18}
@@ -181,7 +228,7 @@ function NavbarContent({
               }
               readOnly={!onSearchChange}
             />
-          </div>
+          </search>
         )}
 
         <nav
@@ -211,50 +258,7 @@ function NavbarContent({
           {isMobile && profileLink}
         </nav>
 
-        <div className="dormdrop-navbar__actions">
-          <NotificationBell />
-
-          <Link
-            className="dormdrop-navbar__list-item"
-            to="/list-an-item"
-          >
-            <Plus
-              size={18}
-              aria-hidden="true"
-            />
-            List item
-          </Link>
-
-          {!isMobile && profileLink}
-
-          <button
-            ref={toggleRef}
-            type="button"
-            className="dormdrop-navbar__toggle"
-            aria-label={
-              menuOpen
-                ? "Close navigation"
-                : "Open navigation"
-            }
-            aria-expanded={menuOpen}
-            aria-controls={menuId}
-            onClick={() =>
-              setMenuOpen((open) => !open)
-            }
-          >
-            {menuOpen ? (
-              <X
-                size={22}
-                aria-hidden="true"
-              />
-            ) : (
-              <Menu
-                size={22}
-                aria-hidden="true"
-              />
-            )}
-          </button>
-        </div>
+        {!isMobile && actions}
       </div>
     </header>
   );
