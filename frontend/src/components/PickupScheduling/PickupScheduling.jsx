@@ -141,7 +141,7 @@ export default function PickupScheduling({ conversationId, currentUserId, open, 
     <>
       <section className="pickup-section" aria-label="Pickup arrangements">
         <div className="pickup-section-header">
-          <strong>Pickup arrangements</strong>
+          <h2>Pickup arrangements</h2>
           <button type="button" onClick={() => void refresh()} disabled={loading}>Refresh</button>
         </div>
         {loading && <p className="pickup-muted">Loading pickup arrangements…</p>}
@@ -156,13 +156,13 @@ export default function PickupScheduling({ conversationId, currentUserId, open, 
           return (
             <article className="pickup-card" key={proposalId || index}>
               <div className="pickup-card-heading">
-                <strong>{index === 0 ? "Latest proposal" : "Previous proposal"}</strong>
+                <h3>{index === 0 ? "Latest proposal" : "Previous proposal"}</h3>
                 <span className={`pickup-status pickup-status-${String(proposal.status).toLowerCase()}`}>
                   {proposal.status}
                 </span>
               </div>
               <p><strong>Where:</strong> {proposal.meetingPlace}</p>
-              <p><strong>When:</strong> {formatPickup(proposal.timePickUp)}</p>
+              <p><strong>When:</strong> <time dateTime={proposal.timePickUp}>{formatPickup(proposal.timePickUp)}</time></p>
               {proposal.meetingNote && <p><strong>Note:</strong> {proposal.meetingNote}</p>}
               {pending && own && <p className="pickup-muted">Waiting for the other person to respond.</p>}
               {pending && !own && index === 0 && (
