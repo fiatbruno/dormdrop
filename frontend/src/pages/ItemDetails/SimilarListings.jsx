@@ -38,9 +38,11 @@ export default function SimilarListings({ listingId, revision }) {
           </button>
         </div>
       ) : current.items.length ? (
-        <div className="item-related-grid">
-          {current.items.map((item) => <ProductCard key={item.id} product={item} />)}
-        </div>
+        <ul className="item-related-grid" role="list">
+          {current.items.map((item) => (
+            <li key={item.id}><ProductCard product={item} /></li>
+          ))}
+        </ul>
       ) : (
         <p className="item-related-state">No similar listings are available right now.</p>
       )}
