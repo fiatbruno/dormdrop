@@ -136,9 +136,9 @@ export default function AdminUsers() {
             <div><strong>{result.activeCount}</strong><span> logged in during the last 30 days</span></div>
           </div>
         )}
-        <section className="community-directory">
+        <section className="community-directory" aria-labelledby="directory-title">
           <div className="community-directory-header">
-            <div><h2>Member directory</h2><p>Campus email addresses are masked to protect member privacy.</p></div>
+            <div><h2 id="directory-title">Member directory</h2><p>Campus email addresses are masked to protect member privacy.</p></div>
             {!loading && !error && <span className="community-count">{result.total} {result.total === 1 ? "member" : "members"}</span>}
           </div>
 
