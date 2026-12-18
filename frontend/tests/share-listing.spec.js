@@ -8,7 +8,7 @@ const makeToken = () => {
   return `test.${payload}.signature`;
 };
 
-async function mockListingPage(page, listingId = "shared-listing") {
+async function mockListingPage(page, listingId = "shared-listing", photos = {}) {
   await page.addInitScript((token) => localStorage.setItem("token", token), makeToken());
   await page.route("**/api/v1/users/me", (route) =>
     route.fulfill({
@@ -45,6 +45,7 @@ async function mockListingPage(page, listingId = "shared-listing") {
         status: "AVAILABLE",
         condition: "Good",
         listingType: "For Sale",
+        ...photos,
       },
     }),
   );
@@ -194,4 +195,22 @@ test("seller reviews show loading, failed retrieval, and an empty result on retr
   await expect(reviews).toContainText("0 reviews");
   await expect(reviews).toContainText("No buyer reviews yet.");
   await expect(reviews.getByRole("link", { name: "Next reviews" })).toHaveCount(0);
+});
+
+test("buyers hear the photo description and get one position update", async ({ page }) => {
+  await mockListingPage(page, "shared-listing", {
+    imageUrls: ["/api/v1/images/front.png", "/api/v1/images/back.png"],
+    imageDescriptions: ["Scratch on the left leg", ""],
+  });
+  await page.route("**/api/v1/images/*.png", route => route.fulfill({
+    contentType: "image/png",
+    body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lE8AAAAASUVORK5CYII=", "base64"),
+  }));
+  await page.goto("/items/shared-listing");
+  const gallery = page.getByRole("region", { name: "Seller photos" });
+  await expect(gallery.getByRole("img", { name: "Scratch on the left leg" })).toBeVisible();
+  await gallery.getByRole("button", { name: "Next photo" }).click();
+  await expect(gallery.getByRole("img", { name: "Shared desk - photo 2" })).toBeVisible();
+  await expect(gallery.locator('[aria-live="polite"]')).toHaveText(/2 of 2/);
+  await expect(gallery.getByRole("status")).toHaveCount(0);
 });
