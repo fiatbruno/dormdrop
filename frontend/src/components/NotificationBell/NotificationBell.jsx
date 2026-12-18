@@ -278,56 +278,63 @@ function NotificationBellContent() {
                   : "No notifications to show."}
               </p>
             ) : (
-              visibleItems.map((notification) => {
-                const Icon = notificationIcon(notification.type);
-                const title = notificationTitle(notification.type);
-                const body = notificationBody(notification);
-                const item = (
-                  <>
-                    <Icon size={15} aria-hidden="true" />
-                    <span className="notification-bell__item-copy">
-                      <strong>{title}</strong>
-                      {body && (
-                        <span className="notification-bell__detail">
-                          {body}
-                        </span>
+              <ul role="list">
+                {visibleItems.map((notification) => {
+                  const Icon = notificationIcon(notification.type);
+                  const title = notificationTitle(notification.type);
+                  const body = notificationBody(notification);
+                  const item = (
+                    <>
+                      <Icon size={15} aria-hidden="true" />
+                      <span className="notification-bell__item-copy">
+                        <strong>{title}</strong>
+                        {body && (
+                          <span className="notification-bell__detail">
+                            {body}
+                          </span>
+                        )}
+                        <time dateTime={notification.createdAt}>
+                          {relativeTime(notification.createdAt)}
+                        </time>
+                      </span>
+                      {!notification.readAt && (
+                        <>
+                          <span className="sr-only">Unread</span>
+                          <span className="notification-bell__unread-dot" aria-hidden="true" />
+                        </>
                       )}
-                      <time dateTime={notification.createdAt}>
-                        {relativeTime(notification.createdAt)}
-                      </time>
-                    </span>
-                    {!notification.readAt && (
-                      <span className="notification-bell__unread-dot" />
-                    )}
-                  </>
-                );
-                return notification.offerId ||
-                  notification.conversationId ||
-                  notification.listingId ||
-                  notificationTarget(notification) !== "/notifications" ? (
-                  <Link
-                    className={`notification-bell__item${notification.readAt ? "" : " is-unread"}`}
-                    key={notification.id}
-                    to={notificationTarget(notification)}
-                    onClick={() => {
-                      void markRead(notification);
-                      setOpen(false);
-                    }}
-                  >
-                    {item}
-                  </Link>
-                ) : (
-                  <button
-                    className={`notification-bell__item notification-bell__item--button${notification.readAt ? "" : " is-unread"}`}
-                    key={notification.id}
-                    type="button"
-                    disabled={pendingIds.has(notification.id)}
-                    onClick={() => void markRead(notification)}
-                  >
-                    {item}
-                  </button>
-                );
-              })
+                    </>
+                  );
+                  return (
+                    <li key={notification.id}>
+                      {notification.offerId ||
+                        notification.conversationId ||
+                        notification.listingId ||
+                        notificationTarget(notification) !== "/notifications" ? (
+                        <Link
+                          className={`notification-bell__item${notification.readAt ? "" : " is-unread"}`}
+                          to={notificationTarget(notification)}
+                          onClick={() => {
+                            void markRead(notification);
+                            setOpen(false);
+                          }}
+                        >
+                          {item}
+                        </Link>
+                      ) : (
+                        <button
+                          className={`notification-bell__item notification-bell__item--button${notification.readAt ? "" : " is-unread"}`}
+                          type="button"
+                          disabled={pendingIds.has(notification.id)}
+                          onClick={() => void markRead(notification)}
+                        >
+                          {item}
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </div>
           <footer className="notification-bell__footer">
