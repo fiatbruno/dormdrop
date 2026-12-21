@@ -412,7 +412,7 @@ function Profile({
                   className="profile-section"
                 >
                   <div className="profile-user">
-                    <ProfileAvatar name={name} photoUrl={user?.profilePictureUrl} className="profile-avatar" />
+                    <ProfileAvatar alt="Profile photo" name={name} photoUrl={user?.profilePictureUrl} className="profile-avatar" />
 
                     <div>
                       <h2>{name || "Your profile"}</h2>
