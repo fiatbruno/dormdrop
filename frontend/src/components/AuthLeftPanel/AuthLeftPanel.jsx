@@ -24,7 +24,7 @@ function AuthLeftPanel() {
       <img
         className="marketplaceImage"
         src={marketplaceImage}
-        alt="Items available for sale on DormDrop"
+        alt=""
       />
 
       <div className="communityInfo">
