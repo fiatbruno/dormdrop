@@ -41,7 +41,7 @@ export function PhotoGallery({
               <Photo
                 photo={photo}
                 className={className}
-                alt={`${title || "Listing"} - photo ${photoIndex + 1}`}
+                alt={`${title?.trim() || "Listing"} - photo ${photoIndex + 1}`}
                 fallback={fallback}
               />
             </div>
