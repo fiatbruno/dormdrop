@@ -37,7 +37,7 @@ function ListingCards({
               <ListingImage
                 fallback={<span>No image available</span>}
                 src={item.imageUrl || item.image}
-                alt={item.title}
+                alt={`View ${item.title}`}
                 loading="lazy"
               />
             ) : (
