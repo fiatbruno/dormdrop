@@ -115,7 +115,7 @@ export default function ListingPhotos({
             <div className="listing-photo-entry" key={photo.key}>
               <Photo
                 photo={photo}
-                alt={`Selected photo ${index + 1}`}
+                alt={photo.file?.name || ""}
                 fallback={<span>Photo unavailable</span>}
               />
               <span>{index === 0 ? "COVER PHOTO" : `PHOTO ${index + 1}`}</span>
