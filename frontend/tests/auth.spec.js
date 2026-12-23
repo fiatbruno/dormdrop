@@ -141,7 +141,7 @@ test.describe("Authentication", () => {
       });
 
       await page.getByLabel("email").fill("sample@augustana.edu");
-      await page.getByLabel("Password").fill("passwordsample");
+      await page.getByLabel("Password", { exact: true }).fill("passwordsample");
 
       await page.getByRole("button", { name: "Log In" }).click();
 
