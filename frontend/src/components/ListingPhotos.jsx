@@ -142,7 +142,7 @@ export default function ListingPhotos({
                 key={index}
                 onClick={() => input.current?.click()}
               >
-                <strong>+</strong>
+                <strong aria-hidden="true">+</strong>
                 <span>Add photo</span>
               </button>
             ),
