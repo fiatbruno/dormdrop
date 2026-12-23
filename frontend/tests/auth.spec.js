@@ -104,7 +104,7 @@ test.describe("Authentication", () => {
       );
       await mockMarketplace(page);
       await page.getByLabel("email").fill("sample@augustana.edu");
-      await page.getByLabel("password").fill("passwordsample");
+      await page.getByLabel("Password", { exact: true }).fill("passwordsample");
       await page.getByRole("button", { name: "Log In" }).click();
 
       const dialog = page.getByRole("dialog", { name: "Account suspended" });
