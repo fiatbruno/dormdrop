@@ -132,7 +132,7 @@ function SavedItemsView({
                     {item.imageUrl ? (
                       <ListingImage
                         src={item.imageUrl}
-                        alt={item.title}
+                        alt={`View ${item.title}`}
                         loading="lazy"
                       />
                     ) : null}
