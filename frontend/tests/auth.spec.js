@@ -71,7 +71,7 @@ test.describe("Authentication", () => {
 
     test("login rejects a non-campus email", async ({ page }) => {
       await page.getByLabel("email").fill("sample@gmail.com");
-      await page.getByLabel("password").fill("samplepassword");
+      await page.getByLabel("Password", { exact: true }).fill("samplepassword");
       await page.getByRole("button", { name: "Log In" }).click();
       await expect(
         page.getByText("Campus email must end with .edu"),
