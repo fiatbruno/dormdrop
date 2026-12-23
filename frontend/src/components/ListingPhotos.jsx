@@ -122,7 +122,7 @@ export default function ListingPhotos({
               <button
                 type="button"
                 disabled={disabled}
-                aria-label={`Remove photo ${index + 1}`}
+                aria-label={index === 0 ? "Remove cover photo" : `Remove photo ${index + 1}`}
                 onClick={() => {
                   onChange(photos.filter((item) => item.key !== photo.key));
                   onError("");
