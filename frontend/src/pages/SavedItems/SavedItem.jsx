@@ -128,7 +128,7 @@ function SavedItemsView({
               const path = getListingPath?.(item.id);
               return (
                 <article className="saved-card" key={item.id}>
-                  <PageLink to={path} className="saved-image-wrap">
+                  <PageLink to={path} className="saved-image-wrap" aria-label={`View ${item.title}`}>
                     {item.imageUrl ? (
                       <ListingImage
                         src={item.imageUrl}
