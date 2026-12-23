@@ -153,6 +153,7 @@ export default function ListingPhotos({
         <input
           ref={input}
           type="file"
+          aria-label="Choose listing photos"
           accept="image/jpeg,image/png"
           multiple
           hidden
