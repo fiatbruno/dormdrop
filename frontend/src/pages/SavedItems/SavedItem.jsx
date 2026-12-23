@@ -231,7 +231,7 @@ function Bookmark() {
   );
 }
 
-function PageLink({ to, children, className }) {
+function PageLink({ to, children, className, ...props }) {
   return to ? (
     <Link to={to} className={className}>
       {children}
