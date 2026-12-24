@@ -164,7 +164,7 @@ export default function Signup() {
                   <button type="button" aria-label="Show password"
                     className="eyeIcon"
                     onClick={() => setShowPassword(true)}
-                  />
+                  ><Eye aria-hidden="true" /></button>
                 )}
               </div>
 
