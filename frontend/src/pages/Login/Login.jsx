@@ -192,7 +192,7 @@ function Login() {
                     onClick={() =>
                       setShowPassword(false)
                     }
-                  />
+                  ><EyeOff aria-hidden="true" /></button>
                 ) : (
                   <Eye
                     className="eyeIcon"
