@@ -67,6 +67,7 @@
 .authPage .communityInfo h3 { font-size: clamp(18px, 1.4vw, 26px); }
 .authPage .communityInfo p { font-size: clamp(14px, 1vw, 18px); }
 .authPage button.eyeIcon { padding: 0; border: 0; background: transparent; color: inherit; }
+.authPage button.eyeIcon:focus-visible { outline: 2px solid #194278; outline-offset: 2px; }
 #loginPage .credentialField,
 #signupPage .credentialField { font-size: 16px; }
 #loginPage .inputField,
