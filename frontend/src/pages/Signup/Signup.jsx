@@ -119,7 +119,7 @@ export default function Signup() {
               <label htmlFor="email">Campus Email (.edu)</label>
 
               <div className={`inputField ${errors.email ? "inputError" : ""}`}>
-                <Mail className="inputicon" />
+                <Mail className="inputicon" aria-hidden="true" />
 
                 <input
                   id="email"
