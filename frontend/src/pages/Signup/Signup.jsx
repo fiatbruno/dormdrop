@@ -194,7 +194,7 @@ export default function Signup() {
                 />
 
                 {showConfirmPassword ? (
-                  <EyeOff
+                  <button type="button" aria-label="Hide confirmation password"
                     className="eyeIcon"
                     onClick={() => setShowConfirmPassword(false)}
                   />
