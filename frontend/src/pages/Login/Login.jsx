@@ -172,7 +172,7 @@ function Login() {
                   errors.password ? "inputError" : ""
                 }`}
               >
-                <Lock className="inputicon" />
+                <Lock className="inputicon" aria-hidden="true" />
 
                 <input
                   type={
