@@ -199,7 +199,7 @@ export default function Signup() {
                     onClick={() => setShowConfirmPassword(false)}
                   ><EyeOff aria-hidden="true" /></button>
                 ) : (
-                  <Eye
+                  <button type="button" aria-label="Show confirmation password"
                     className="eyeIcon"
                     onClick={() => setShowConfirmPassword(true)}
                   />
