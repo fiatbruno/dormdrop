@@ -99,7 +99,7 @@ export default function Signup() {
                   errors.displayName ? "inputError" : ""
                 }`}
               >
-                <User className="inputicon" />
+                <User className="inputicon" aria-hidden="true" />
 
                 <input
                   id="displayName"
