@@ -145,7 +145,7 @@ export default function Signup() {
               <div
                 className={`inputField ${errors.password ? "inputError" : ""}`}
               >
-                <Lock className="inputicon" />
+                <Lock className="inputicon" aria-hidden="true" />
 
                 <input
                   id="password"
