@@ -140,7 +140,7 @@ function Login() {
                   errors.email ? "inputError" : ""
                 }`}
               >
-                <Mail className="inputicon" />
+                <Mail className="inputicon" aria-hidden="true" />
 
                 <input
                   type="text"
