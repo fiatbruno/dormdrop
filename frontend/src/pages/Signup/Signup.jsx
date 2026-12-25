@@ -197,7 +197,7 @@ export default function Signup() {
                   <button type="button" aria-label="Hide confirmation password"
                     className="eyeIcon"
                     onClick={() => setShowConfirmPassword(false)}
-                  />
+                  ><EyeOff aria-hidden="true" /></button>
                 ) : (
                   <Eye
                     className="eyeIcon"
