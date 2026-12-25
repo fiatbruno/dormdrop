@@ -183,7 +183,7 @@ export default function Signup() {
                   errors.confirmPassword ? "inputError" : ""
                 }`}
               >
-                <Lock className="inputicon" />
+                <Lock className="inputicon" aria-hidden="true" />
 
                 <input
                   id="confirmPassword"
