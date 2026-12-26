@@ -157,7 +157,7 @@ function Login() {
                 </p>
               )}
 
-              <p className="inputHelp">
+              <p className="inputHelp" id="email-help">
                 Use the .edu email issued by your school.
               </p>
             </div>
