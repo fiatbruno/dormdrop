@@ -147,6 +147,7 @@ function Login() {
                   id="email"
                   placeholder="Joe@augustana.edu"
                   aria-describedby={errors.email ? "email-error email-help" : "email-help"}
+                  aria-invalid={Boolean(errors.email)}
                   {...register("email")}
                   className="credentialField"
                 />
