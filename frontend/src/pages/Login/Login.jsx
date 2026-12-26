@@ -184,6 +184,7 @@ function Login() {
                   }
                   id="password"
                   placeholder="•••••••••••"
+                  aria-describedby={errors.password ? "password-error" : undefined}
                   {...register("password")}
                   className="credentialField"
                 />
