@@ -111,7 +111,7 @@ export default function Signup() {
               </div>
 
               {errors.displayName && (
-                <p className="fieldError">{errors.displayName.message}</p>
+                <p className="fieldError" id="displayName-error" role="alert">{errors.displayName.message}</p>
               )}
             </div>
 
