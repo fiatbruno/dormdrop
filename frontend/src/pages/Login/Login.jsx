@@ -152,7 +152,7 @@ function Login() {
               </div>
 
               {errors.email && (
-                <p className="fieldError">
+                <p className="fieldError" id="email-error" role="alert">
                   {errors.email.message}
                 </p>
               )}
