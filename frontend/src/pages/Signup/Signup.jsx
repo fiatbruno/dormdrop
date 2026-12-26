@@ -106,6 +106,7 @@ export default function Signup() {
                   type="text"
                   placeholder="Alex Morgan"
                   aria-describedby={errors.displayName ? "displayName-error" : undefined}
+                  aria-invalid={Boolean(errors.displayName)}
                   {...register("displayName")}
                   className="credentialField"
                 />
