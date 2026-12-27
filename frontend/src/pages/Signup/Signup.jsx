@@ -213,7 +213,7 @@ export default function Signup() {
               </div>
 
               {errors.confirmPassword && (
-                <p className="fieldError">{errors.confirmPassword.message}</p>
+                <p className="fieldError" id="confirmPassword-error" role="alert">{errors.confirmPassword.message}</p>
               )}
             </div>
 
