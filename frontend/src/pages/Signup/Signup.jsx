@@ -133,7 +133,7 @@ export default function Signup() {
               </div>
 
               {errors.email && (
-                <p className="fieldError">{errors.email.message}</p>
+                <p className="fieldError" id="email-error" role="alert">{errors.email.message}</p>
               )}
 
               <p className="inputHelp">
