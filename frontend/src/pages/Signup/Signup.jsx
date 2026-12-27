@@ -155,6 +155,7 @@ export default function Signup() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••••••"
+                  aria-describedby={errors.password ? "password-error password-help" : "password-help"}
                   {...register("password")}
                   className="credentialField"
                 />
