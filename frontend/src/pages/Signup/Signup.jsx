@@ -136,7 +136,7 @@ export default function Signup() {
                 <p className="fieldError" id="email-error" role="alert">{errors.email.message}</p>
               )}
 
-              <p className="inputHelp">
+              <p className="inputHelp" id="email-help">
                 Use your school-issued .edu email address.
               </p>
             </div>
