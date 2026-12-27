@@ -127,6 +127,7 @@ export default function Signup() {
                   id="email"
                   type="email"
                   placeholder="you@college.edu"
+                  aria-describedby={errors.email ? "email-error email-help" : "email-help"}
                   {...register("email")}
                   className="credentialField"
                 />
