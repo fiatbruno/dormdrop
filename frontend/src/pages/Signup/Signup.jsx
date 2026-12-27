@@ -173,7 +173,7 @@ export default function Signup() {
               </div>
 
               {errors.password && (
-                <p className="fieldError">{errors.password.message}</p>
+                <p className="fieldError" id="password-error" role="alert">{errors.password.message}</p>
               )}
 
               <p className="inputHelp">Use at least 8 characters.</p>
