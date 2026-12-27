@@ -195,6 +195,7 @@ export default function Signup() {
                   id="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
                   placeholder="••••••••••••"
+                  aria-describedby={errors.confirmPassword ? "confirmPassword-error" : undefined}
                   {...register("confirmPassword")}
                   className="credentialField"
                 />
