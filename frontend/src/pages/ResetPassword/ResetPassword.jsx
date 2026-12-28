@@ -131,6 +131,7 @@ export default function ResetPassword() {
 
               <input
                 id="new-password"
+                aria-describedby="new-password-help"
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
