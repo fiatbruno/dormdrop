@@ -246,7 +246,7 @@ export default function Notifications() {
                     void handleNotificationClick(notification)
                   }
                 >
-                  <span className="dd-notification-icon">
+                  <span className="dd-notification-icon" aria-hidden="true">
                     {notification.type === "MESSAGE" ? (
                       <Mail size={16} />
                     ) : (
