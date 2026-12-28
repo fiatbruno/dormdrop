@@ -87,7 +87,7 @@ export default function ForgotPassword() {
           </div>
         </div>
 
-        <p className="passwordResetPage__hint">
+        <p className="passwordResetPage__hint" id="forgot-email-help">
           Use the email linked to your account.
         </p>
 
