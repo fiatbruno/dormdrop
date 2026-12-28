@@ -135,7 +135,7 @@ export default function AdminLayout({
 
           {showSearch && (
             <div className="admin-search">
-              <Search size={17} />
+              <Search size={17} aria-hidden="true" />
 
               <input
                 type="search"
