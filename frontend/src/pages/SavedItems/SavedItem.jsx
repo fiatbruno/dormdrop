@@ -128,11 +128,11 @@ function SavedItemsView({
               const path = getListingPath?.(item.id);
               return (
                 <article className="saved-card" key={item.id}>
-                  <PageLink to={path} className="saved-image-wrap">
+                  <PageLink to={path} className="saved-image-wrap" aria-label={`View ${item.title}`}>
                     {item.imageUrl ? (
                       <ListingImage
                         src={item.imageUrl}
-                        alt={item.title}
+                        alt={`View ${item.title}`}
                         loading="lazy"
                       />
                     ) : null}
@@ -231,9 +231,9 @@ function Bookmark() {
   );
 }
 
-function PageLink({ to, children, className }) {
+function PageLink({ to, children, className, ...props }) {
   return to ? (
-    <Link to={to} className={className}>
+    <Link to={to} className={className} {...props}>
       {children}
     </Link>
   ) : (

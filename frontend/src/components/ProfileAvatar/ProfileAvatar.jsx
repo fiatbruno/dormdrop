@@ -1,7 +1,7 @@
 import ListingImage from "../ListingImage";
 import "./ProfileAvatar.css";
 
-export default function ProfileAvatar({ name, photoUrl, className, fallback, alt = "Profile photo" }) {
+export default function ProfileAvatar({ name, photoUrl, className, fallback, alt = "" }) {
   const initials = (name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2)
     .map((part) => [...part][0]).join("").toUpperCase() || "?";
 

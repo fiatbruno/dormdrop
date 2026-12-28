@@ -71,7 +71,7 @@ test.describe("Authentication", () => {
 
     test("login rejects a non-campus email", async ({ page }) => {
       await page.getByLabel("email").fill("sample@gmail.com");
-      await page.getByLabel("password").fill("samplepassword");
+      await page.getByLabel("Password", { exact: true }).fill("samplepassword");
       await page.getByRole("button", { name: "Log In" }).click();
       await expect(
         page.getByText("Campus email must end with .edu"),
@@ -85,7 +85,7 @@ test.describe("Authentication", () => {
       });
 
       await page.getByLabel("email").fill("sample@augustana.edu");
-      await page.getByLabel("password").fill("passwordsample");
+      await page.getByLabel("Password", { exact: true }).fill("passwordsample");
       await page.getByRole("button", { name: "Log in" }).click();
       await expect(page.getByText("Invalid email or password")).toBeVisible();
       await expect(page).toHaveURL("/login");
@@ -104,7 +104,7 @@ test.describe("Authentication", () => {
       );
       await mockMarketplace(page);
       await page.getByLabel("email").fill("sample@augustana.edu");
-      await page.getByLabel("password").fill("passwordsample");
+      await page.getByLabel("Password", { exact: true }).fill("passwordsample");
       await page.getByRole("button", { name: "Log In" }).click();
 
       const dialog = page.getByRole("dialog", { name: "Account suspended" });
@@ -141,7 +141,7 @@ test.describe("Authentication", () => {
       });
 
       await page.getByLabel("email").fill("sample@augustana.edu");
-      await page.getByLabel("Password").fill("passwordsample");
+      await page.getByLabel("Password", { exact: true }).fill("passwordsample");
 
       await page.getByRole("button", { name: "Log In" }).click();
 

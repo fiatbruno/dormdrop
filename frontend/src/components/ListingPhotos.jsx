@@ -41,7 +41,7 @@ export function PhotoGallery({
               <Photo
                 photo={photo}
                 className={className}
-                alt={`${title || "Listing"} - photo ${photoIndex + 1}`}
+                alt={`${title?.trim() || "Listing"} - photo ${photoIndex + 1}`}
                 fallback={fallback}
               />
             </div>
@@ -115,14 +115,14 @@ export default function ListingPhotos({
             <div className="listing-photo-entry" key={photo.key}>
               <Photo
                 photo={photo}
-                alt={`Selected photo ${index + 1}`}
+                alt={photo.file?.name || ""}
                 fallback={<span>Photo unavailable</span>}
               />
               <span>{index === 0 ? "COVER PHOTO" : `PHOTO ${index + 1}`}</span>
               <button
                 type="button"
                 disabled={disabled}
-                aria-label={`Remove photo ${index + 1}`}
+                aria-label={index === 0 ? "Remove cover photo" : `Remove photo ${index + 1}`}
                 onClick={() => {
                   onChange(photos.filter((item) => item.key !== photo.key));
                   onError("");
@@ -142,7 +142,7 @@ export default function ListingPhotos({
                 key={index}
                 onClick={() => input.current?.click()}
               >
-                <strong>+</strong>
+                <strong aria-hidden="true">+</strong>
                 <span>Add photo</span>
               </button>
             ),
@@ -153,6 +153,7 @@ export default function ListingPhotos({
         <input
           ref={input}
           type="file"
+          aria-label="Choose listing photos"
           accept="image/jpeg,image/png"
           multiple
           hidden

@@ -158,7 +158,7 @@ export default function Notifications() {
         <Bell size={20} />
 
         {unreadCount > 0 && (
-          <span className="dd-notifications-badge">
+          <span className="dd-notifications-badge" aria-hidden="true">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
@@ -246,7 +246,7 @@ export default function Notifications() {
                     void handleNotificationClick(notification)
                   }
                 >
-                  <span className="dd-notification-icon">
+                  <span className="dd-notification-icon" aria-hidden="true">
                     {notification.type === "MESSAGE" ? (
                       <Mail size={16} />
                     ) : (

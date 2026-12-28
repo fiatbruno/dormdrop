@@ -103,7 +103,7 @@ test("persists profile edits and updates another account's open seller profile",
   await expect(page.getByText("Profile photo updated.")).toBeVisible();
   await expect(page.getByRole("img", { name: "Profile photo" })).toBeVisible();
   await expect(navbarProfile.locator("img")).toHaveJSProperty("naturalWidth", 1);
-  await expect(seller.getByRole("img", { name: "Profile photo" })).toBeVisible();
+  await expect(seller.locator(".seller-profile__avatar img[alt='']")).toBeVisible();
   await expect(viewerNavbarProfile.locator("svg")).toBeVisible();
   await expect(page.getByLabel("About you")).toHaveValue("New campus bio");
   await page.getByRole("button", { name: "Save changes" }).click();

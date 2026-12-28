@@ -140,24 +140,26 @@ function Login() {
                   errors.email ? "inputError" : ""
                 }`}
               >
-                <Mail className="inputicon" />
+                <Mail className="inputicon" aria-hidden="true" />
 
                 <input
                   type="text"
                   id="email"
                   placeholder="Joe@augustana.edu"
+                  aria-describedby={errors.email ? "email-error email-help" : "email-help"}
+                  aria-invalid={Boolean(errors.email)}
                   {...register("email")}
                   className="credentialField"
                 />
               </div>
 
               {errors.email && (
-                <p className="fieldError">
+                <p className="fieldError" id="email-error" role="alert">
                   {errors.email.message}
                 </p>
               )}
 
-              <p className="inputHelp">
+              <p className="inputHelp" id="email-help">
                 Use the .edu email issued by your school.
               </p>
             </div>
@@ -172,7 +174,7 @@ function Login() {
                   errors.password ? "inputError" : ""
                 }`}
               >
-                <Lock className="inputicon" />
+                <Lock className="inputicon" aria-hidden="true" />
 
                 <input
                   type={
@@ -182,29 +184,31 @@ function Login() {
                   }
                   id="password"
                   placeholder="•••••••••••"
+                  aria-describedby={errors.password ? "password-error" : undefined}
+                  aria-invalid={Boolean(errors.password)}
                   {...register("password")}
                   className="credentialField"
                 />
 
                 {showPassword ? (
-                  <EyeOff
+                  <button type="button" aria-label="Hide password"
                     className="eyeIcon"
                     onClick={() =>
                       setShowPassword(false)
                     }
-                  />
+                  ><EyeOff aria-hidden="true" /></button>
                 ) : (
-                  <Eye
+                  <button type="button" aria-label="Show password"
                     className="eyeIcon"
                     onClick={() =>
                       setShowPassword(true)
                     }
-                  />
+                  ><Eye aria-hidden="true" /></button>
                 )}
               </div>
 
               {errors.password && (
-                <p className="fieldError">
+                <p className="fieldError" id="password-error" role="alert">
                   {errors.password.message}
                 </p>
               )}

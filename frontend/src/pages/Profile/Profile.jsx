@@ -32,12 +32,12 @@ function ListingCards({
     <div className="profile-listing-grid">
       {items.map((item) => (
         <article className="profile-listing-card" key={item.id}>
-          <Link to={`/items/${encodeURIComponent(item.id)}`} className="profile-listing-image">
+          <Link to={`/items/${encodeURIComponent(item.id)}`} className="profile-listing-image" aria-label={`View ${item.title}`}>
             {item.imageUrl || item.image ? (
               <ListingImage
                 fallback={<span>No image available</span>}
                 src={item.imageUrl || item.image}
-                alt={item.title}
+                alt={`View ${item.title}`}
                 loading="lazy"
               />
             ) : (
@@ -412,7 +412,7 @@ function Profile({
                   className="profile-section"
                 >
                   <div className="profile-user">
-                    <ProfileAvatar name={name} photoUrl={user?.profilePictureUrl} className="profile-avatar" />
+                    <ProfileAvatar alt="Profile photo" name={name} photoUrl={user?.profilePictureUrl} className="profile-avatar" />
 
                     <div>
                       <h2>{name || "Your profile"}</h2>

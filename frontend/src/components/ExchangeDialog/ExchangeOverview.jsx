@@ -49,7 +49,7 @@ export default function ExchangeOverview({
             price={price} partner={partner} onComplete={onComplete} />}
         </div>
         <aside className="exchange-overview__card exchange-overview__item" aria-label="Exchange listing">
-          {item && <ListingImage className="exchange-overview__image" src={item.imageUrl} alt={item.title} />}
+          {item && <ListingImage className="exchange-overview__image" src={item.imageUrl} alt="" />}
           <h2>{item?.title || "Listing unavailable"}</h2>
           {price && <p className="exchange-overview__price">Agreed price <strong>{price}</strong></p>}
           {item?.status && <span className="exchange-overview__badge exchange-overview__listing-status">{item.status.toLowerCase()}</span>}

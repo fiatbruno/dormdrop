@@ -634,7 +634,7 @@ export default function Messages() {
                           <>
                             <ListingImage
                               src={item.imageUrl}
-                              alt={item.title}
+                              alt=""
                               fallback={
                                 <div className="messages-photo-placeholder">
                                   No photo

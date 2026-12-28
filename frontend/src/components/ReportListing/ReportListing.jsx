@@ -185,7 +185,7 @@ export default function ReportListing({ listing, onClose }) {
               <div className="report-listing-item__image">
                 <ListingImage
                   src={listing.image}
-                  alt={listing.title}
+                  alt=""
                   fallback={<span aria-hidden="true">No photo</span>}
                 />
               </div>

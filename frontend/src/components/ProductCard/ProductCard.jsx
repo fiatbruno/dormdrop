@@ -26,7 +26,7 @@ function ProductCard({ product, saved = false, onToggleSave, detailsPath = `/ite
         {image && failedImage !== image ? (
           <img
             src={image}
-            alt={product.title}
+            alt={`View ${product.title}`}
             loading="lazy"
             onError={() => setFailedImage(image)}
           />

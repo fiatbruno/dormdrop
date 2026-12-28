@@ -90,7 +90,7 @@ function NavbarContent({
           >
             <img
               src={logo}
-              alt="DormDrop home"
+              alt="DormDrop login"
             />
           </Link>
 

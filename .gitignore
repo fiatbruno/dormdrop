@@ -13,3 +13,5 @@ frontend/dist/
 !.env.example
 
 backend/uploads
+AGENTS.md
+dormdrop-guide.html

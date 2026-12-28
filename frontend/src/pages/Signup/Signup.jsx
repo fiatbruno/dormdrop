@@ -99,19 +99,21 @@ export default function Signup() {
                   errors.displayName ? "inputError" : ""
                 }`}
               >
-                <User className="inputicon" />
+                <User className="inputicon" aria-hidden="true" />
 
                 <input
                   id="displayName"
                   type="text"
                   placeholder="Alex Morgan"
+                  aria-describedby={errors.displayName ? "displayName-error" : undefined}
+                  aria-invalid={Boolean(errors.displayName)}
                   {...register("displayName")}
                   className="credentialField"
                 />
               </div>
 
               {errors.displayName && (
-                <p className="fieldError">{errors.displayName.message}</p>
+                <p className="fieldError" id="displayName-error" role="alert">{errors.displayName.message}</p>
               )}
             </div>
 
@@ -119,22 +121,24 @@ export default function Signup() {
               <label htmlFor="email">Campus Email (.edu)</label>
 
               <div className={`inputField ${errors.email ? "inputError" : ""}`}>
-                <Mail className="inputicon" />
+                <Mail className="inputicon" aria-hidden="true" />
 
                 <input
                   id="email"
                   type="email"
                   placeholder="you@college.edu"
+                  aria-describedby={errors.email ? "email-error email-help" : "email-help"}
+                  aria-invalid={Boolean(errors.email)}
                   {...register("email")}
                   className="credentialField"
                 />
               </div>
 
               {errors.email && (
-                <p className="fieldError">{errors.email.message}</p>
+                <p className="fieldError" id="email-error" role="alert">{errors.email.message}</p>
               )}
 
-              <p className="inputHelp">
+              <p className="inputHelp" id="email-help">
                 Use your school-issued .edu email address.
               </p>
             </div>
@@ -145,34 +149,36 @@ export default function Signup() {
               <div
                 className={`inputField ${errors.password ? "inputError" : ""}`}
               >
-                <Lock className="inputicon" />
+                <Lock className="inputicon" aria-hidden="true" />
 
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••••••"
+                  aria-describedby={errors.password ? "password-error password-help" : "password-help"}
+                  aria-invalid={Boolean(errors.password)}
                   {...register("password")}
                   className="credentialField"
                 />
 
                 {showPassword ? (
-                  <EyeOff
+                  <button type="button" aria-label="Hide password"
                     className="eyeIcon"
                     onClick={() => setShowPassword(false)}
-                  />
+                  ><EyeOff aria-hidden="true" /></button>
                 ) : (
-                  <Eye
+                  <button type="button" aria-label="Show password"
                     className="eyeIcon"
                     onClick={() => setShowPassword(true)}
-                  />
+                  ><Eye aria-hidden="true" /></button>
                 )}
               </div>
 
               {errors.password && (
-                <p className="fieldError">{errors.password.message}</p>
+                <p className="fieldError" id="password-error" role="alert">{errors.password.message}</p>
               )}
 
-              <p className="inputHelp">Use at least 8 characters.</p>
+              <p className="inputHelp" id="password-help">Use at least 8 characters.</p>
             </div>
 
             <div className="input">
@@ -183,31 +189,33 @@ export default function Signup() {
                   errors.confirmPassword ? "inputError" : ""
                 }`}
               >
-                <Lock className="inputicon" />
+                <Lock className="inputicon" aria-hidden="true" />
 
                 <input
                   id="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
                   placeholder="••••••••••••"
+                  aria-describedby={errors.confirmPassword ? "confirmPassword-error" : undefined}
+                  aria-invalid={Boolean(errors.confirmPassword)}
                   {...register("confirmPassword")}
                   className="credentialField"
                 />
 
                 {showConfirmPassword ? (
-                  <EyeOff
+                  <button type="button" aria-label="Hide confirmation password"
                     className="eyeIcon"
                     onClick={() => setShowConfirmPassword(false)}
-                  />
+                  ><EyeOff aria-hidden="true" /></button>
                 ) : (
-                  <Eye
+                  <button type="button" aria-label="Show confirmation password"
                     className="eyeIcon"
                     onClick={() => setShowConfirmPassword(true)}
-                  />
+                  ><Eye aria-hidden="true" /></button>
                 )}
               </div>
 
               {errors.confirmPassword && (
-                <p className="fieldError">{errors.confirmPassword.message}</p>
+                <p className="fieldError" id="confirmPassword-error" role="alert">{errors.confirmPassword.message}</p>
               )}
             </div>
 

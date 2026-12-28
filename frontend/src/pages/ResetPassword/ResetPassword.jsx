@@ -131,6 +131,7 @@ export default function ResetPassword() {
 
               <input
                 id="new-password"
+                aria-describedby="new-password-help"
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
@@ -149,7 +150,7 @@ export default function ResetPassword() {
             </div>
           </div>
 
-          <p className="passwordResetPage__hint">
+          <p className="passwordResetPage__hint" id="new-password-help">
             Use at least 8 characters.
           </p>
 
