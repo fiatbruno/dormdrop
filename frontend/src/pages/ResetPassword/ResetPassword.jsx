@@ -149,7 +149,7 @@ export default function ResetPassword() {
             </div>
           </div>
 
-          <p className="passwordResetPage__hint">
+          <p className="passwordResetPage__hint" id="new-password-help">
             Use at least 8 characters.
           </p>
 
