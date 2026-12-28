@@ -77,6 +77,7 @@ export default function ForgotPassword() {
 
             <input
               id="forgot-email"
+              aria-describedby="forgot-email-help"
               type="email"
               placeholder="you@college.edu"
               autoComplete="email"
