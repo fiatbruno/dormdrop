@@ -22,7 +22,10 @@
   margin-bottom: 12px;
 }
 
-.pickup-section-header strong {
+.pickup-section-header h2,
+.pickup-card-heading h3 {
+  margin: 0;
+  font-weight: 700;
   font-size: 14px;
 }
 

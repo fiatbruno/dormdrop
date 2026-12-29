@@ -96,7 +96,7 @@ function StaffSnapshotMedia({ caseId, snapshot, onPermissionLoss }) {
     return <p className="staff-evidence-state" role="status">Loading retained media…</p>;
   }
   return (
-    <div className="staff-evidence-gallery" aria-label="Retained listing media">
+    <div className="staff-evidence-gallery" role="group" aria-label="Retained listing media">
       {media.map((item, index) =>
         item.state === "available" ? (
           <figure key={index}>
@@ -164,7 +164,7 @@ function StaffReportsProfile({ caseId, initialStatus, initialPriority }) {
     return (
       <div className="staff-reports-shell">
         <Navbar showSearch={false} />
-        <main className="staff-reports-page">
+        <main id="main-content" tabIndex={-1} className="staff-reports-page">
           <h1>Listing reports</h1>
           <p role="status">Verifying staff access…</p>
         </main>
@@ -176,7 +176,7 @@ function StaffReportsProfile({ caseId, initialStatus, initialPriority }) {
     return (
       <div className="staff-reports-shell">
         <Navbar showSearch={false} />
-        <main className="staff-reports-page">
+        <main id="main-content" tabIndex={-1} className="staff-reports-page">
           <h1>Listing reports</h1>
           <div role="alert">
             <p>{profileError}</p>
@@ -418,7 +418,7 @@ function StaffReportsContent({ caseId, staff, initialStatus, initialPriority }) 
               <button key={label} type="button" className={statusFilter === value ? "selected" : ""} aria-pressed={statusFilter === value} onClick={() => { setPage(0); setStatusFilter(value); }}>{label}</button>
             ))}
           </nav>
-          <div className="reports-queue-filters">
+          <div className="reports-queue-filters" role="group" aria-label="Report filters">
             <label className="reports-queue-search"><Search size={16} /><input type="search" aria-label="Search by listing, seller or report ID" placeholder="Search by listing, seller or report ID" maxLength={200} value={search} onChange={(event) => { setPage(0); setSearch(event.target.value); }} /></label>
             <select aria-label="Reason" value={reasonFilter} onChange={(event) => { setPage(0); setReasonFilter(event.target.value); }}><option value="">All reasons</option>{REASONS.map((reason) => <option key={reason} value={reason}>{readable(reason)}</option>)}</select>
             <select aria-label="Priority" value={priorityFilter} onChange={(event) => { setPage(0); setPriorityFilter(event.target.value); }}><option value="">Priority: all</option>{PRIORITY_FILTERS.filter(Boolean).map((priority) => <option key={priority} value={priority}>{readable(priority)}</option>)}</select>
@@ -458,7 +458,7 @@ function StaffReportsContent({ caseId, staff, initialStatus, initialPriority }) 
                 <h2 id="staff-queue-title">Case queue</h2>
                 <span>{Number.isFinite(queue?.total) ? queue.total : "—"} cases</span>
               </div>
-              <div className="staff-reports-filters">
+              <div className="staff-reports-filters" role="group" aria-label="Report filters">
                 <label>
                   Status
                   <select
@@ -560,12 +560,14 @@ function StaffReportsContent({ caseId, staff, initialStatus, initialPriority }) 
                   <p>Choose a report case from the queue to review its evidence.</p>
                 </div>
               ) : loadingCase ? (
-                <p className="staff-reports-state" role="status">
-                  Loading case…
-                </p>
+                <div className="staff-reports-state">
+                  <h2 id="staff-case-title">Report case</h2>
+                  <p role="status">Loading case…</p>
+                </div>
               ) : caseError && !caseDetail ? (
-                <div className="staff-reports-state staff-reports-error" role="alert">
-                  <p>{caseError}</p>
+                <div className="staff-reports-state staff-reports-error">
+                  <h2 id="staff-case-title">Report case</h2>
+                  <p role="alert">{caseError}</p>
                   <button type="button" onClick={loadCase}>
                     Retry
                   </button>
@@ -832,6 +834,6 @@ function StaffReportsContent({ caseId, staff, initialStatus, initialPriority }) 
       {content}
     </AdminLayout>
   ) : (
-    <div className="staff-reports-shell"><Navbar showSearch={false} /><main>{content}</main><Footer /></div>
+    <div className="staff-reports-shell"><Navbar showSearch={false} /><main id="main-content" tabIndex={-1}>{content}</main><Footer /></div>
   );
 }

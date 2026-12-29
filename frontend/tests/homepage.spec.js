@@ -46,3 +46,19 @@ test("search shows matching marketplace products", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Cow poster", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Desk", exact: true })).toHaveCount(0);
 });
+
+test("mobile navigation follows the visible order and restores focus", async ({ page, browserName }) => {
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  await page.setViewportSize({ width: 390, height: 844 });
+  const toggle = page.getByRole("button", { name: "Open navigation" });
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press(tab);
+  await expect(page.getByRole("searchbox")).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(page.getByRole("link", { name: "Browse", exact: true })).toBeFocused();
+  await page.keyboard.press(`Shift+${tab}`);
+  await expect(page.getByRole("searchbox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+});

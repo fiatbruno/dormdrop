@@ -51,7 +51,7 @@ export default function CheckYourInbox() {
         <Mail size={23} />
       </div>
 
-      <h2>Check your inbox</h2>
+      <h1>Check your inbox</h1>
 
       <p className="passwordResetPage__subtitle">
         If an account uses this email, we've sent a password-reset link.

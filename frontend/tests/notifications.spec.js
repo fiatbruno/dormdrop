@@ -365,7 +365,10 @@ test("live notification events update the inbox and ignore duplicate event IDs",
   await expect(page.getByRole("region", { name: "Notifications" })
     .getByRole("link", { name: /New counteroffer/ }))
     .toHaveAttribute("href", "/offers/offer-3");
-  await expect(page.getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
+  const preview = page.getByRole("region", { name: "Notifications" });
+  await expect(preview.getByRole("listitem")).toHaveCount(1);
+  await expect(preview.getByRole("link", { name: /New counteroffer/ })).toHaveAccessibleName(/Unread/);
 });
 
 test("a background tab receives live updates without native popups", async ({

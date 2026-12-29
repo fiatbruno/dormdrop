@@ -217,7 +217,7 @@ export default function AdminMessageReports() {
                       <Link to={`/admin/message-reports/${report.id}`}>
                         <span className="admin-message-reports__queue-status">{report.status === "OPEN" ? "Open · Awaiting review" : report.status}</span>
                         <strong>{report.messageContent}</strong>
-                        <span>{report.reason} · {formattedDate(report.createdAt)}</span>
+                        <span>{report.reason} · <time dateTime={report.createdAt}>{formattedDate(report.createdAt)}</time></span>
                       </Link>
                     </li>
                   ))}
@@ -237,7 +237,7 @@ export default function AdminMessageReports() {
             <header className="admin-message-reports__heading">
               <div>
                 <h1>Review message report</h1>
-                <p>{selected.id} · Reported {formattedDate(selected.createdAt)} · {selected.status === "OPEN" ? "Awaiting review" : selected.status}</p>
+                <p>{selected.id} · Reported <time dateTime={selected.createdAt}>{formattedDate(selected.createdAt)}</time> · {selected.status === "OPEN" ? "Awaiting review" : selected.status}</p>
               </div>
               <Link to="/admin/message-reports">← Back to reports</Link>
             </header>
@@ -247,8 +247,8 @@ export default function AdminMessageReports() {
                 <section className="admin-message-reports__card">
                   <h2>Reported message</h2>
                   <div className="admin-message-reports__reported-message">
-                    <strong>{selected.senderName || "Member"} · {formattedDate(selected.messageSentAt)}</strong>
-                    <p>“{selected.messageContent}”</p>
+                    <strong>{selected.senderName || "Member"} · <time dateTime={selected.messageSentAt}>{formattedDate(selected.messageSentAt)}</time></strong>
+                    <blockquote><p>{selected.messageContent}</p></blockquote>
                   </div>
                   <p className="admin-message-reports__selected-reason">Reason selected: {selected.reason}</p>
                   <p className="admin-message-reports__report-details">
@@ -272,7 +272,7 @@ export default function AdminMessageReports() {
                   <div className="admin-message-reports__thread">
                     {(selected.conversationContext || []).map((message) => (
                       <article key={message.messageId} className={message.messageId === selected.messageId ? "reported" : ""}>
-                        <strong>{message.senderName || "Member"} · {formattedDate(message.sentAt)}</strong>
+                        <strong>{message.senderName || "Member"} · <time dateTime={message.sentAt}>{formattedDate(message.sentAt)}</time></strong>
                         <p>{message.content}</p>
                         {message.messageId === selected.messageId && <span>Reported message</span>}
                       </article>
@@ -281,13 +281,13 @@ export default function AdminMessageReports() {
                 </section>
               </div>
 
-              <div className="admin-message-reports__secondary">
+              <section className="admin-message-reports__secondary" aria-label="Report actions and notes">
                 <section className="admin-message-reports__card admin-message-reports__decision">
                   <h2>Make a decision</h2>
                   <p>Choose a proportionate action and record the reason.</p>
                   {selected.status === "SUSPENDED" && selected.suspensionExpiresAt && (
                     <p className="admin-message-reports__suspension-state">
-                      Suspension expiry: {formattedDate(selected.suspensionExpiresAt)}. {selected.hiddenListings || 0} active listings hidden.
+                      Suspension expiry: <time dateTime={selected.suspensionExpiresAt}>{formattedDate(selected.suspensionExpiresAt)}</time>. {selected.hiddenListings || 0} active listings hidden.
                     </p>
                   )}
                   <button type="button" disabled={selected.status !== "OPEN"} onClick={() => openDialog("dismiss")}>Dismiss report</button>
@@ -302,7 +302,7 @@ export default function AdminMessageReports() {
                   {(selected.internalNotes || []).map((item, index) => (
                     <article key={`${item.createdAt}-${index}`}>
                       <p>{item.content}</p>
-                      <small>{item.authorName} · {formattedDate(item.createdAt)}</small>
+                      <small>{item.authorName} · <time dateTime={item.createdAt}>{formattedDate(item.createdAt)}</time></small>
                     </article>
                   ))}
                   <form onSubmit={saveNote} noValidate>
@@ -316,7 +316,7 @@ export default function AdminMessageReports() {
                   </form>
                   <small>Notes are visible only to the moderation team.</small>
                 </section>
-              </div>
+              </section>
             </div>
           </>
         )}

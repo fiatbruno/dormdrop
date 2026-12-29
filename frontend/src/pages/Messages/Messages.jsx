@@ -122,7 +122,7 @@ function PickupDetails({ proposal, canRespond, onRespond, onExchange, onSuggest,
     )}
     {dialog === "accepted" && (
       <ExchangeDialog title="Pickup time accepted" badge="Time agreed" onClose={() => setDialog(null)}>
-        <p>{proposal.meetingPlace}<br />{pickupTimeLabel(proposal.timePickUp)} · Central Time</p>
+        <p>{proposal.meetingPlace}<br /><time dateTime={proposal.timePickUp}>{pickupTimeLabel(proposal.timePickUp)}</time> · Central Time</p>
         <div className="exchange-dialog__callout">
           <strong>Both people can see the details</strong>
           <p>Use your conversation if you need to change the plan.</p>
@@ -155,6 +155,8 @@ export default function Messages() {
   const [search, setSearch] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [newActivity, setNewActivity] = useState(false);
+  const [liveConversation, setLiveConversation] = useState(null);
+  const [atBottom, setAtBottom] = useState(true);
   const [reportTarget, setReportTarget] = useState(null);
   const [reportReason, setReportReason] = useState("");
   const [reportDetails, setReportDetails] = useState("");
@@ -215,8 +217,16 @@ export default function Messages() {
   const bottom = () => {
     if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
     nearBottom.current = true;
+    setAtBottom(true);
     setNewActivity(false);
   };
+  useEffect(() => {
+    if (chat.loading || !chat.conversation || pickupState.id !== conversationId) return;
+    // Enable announcements after the initial history has rendered.
+    const frame = requestAnimationFrame(() => setLiveConversation(conversationId));
+    return () => cancelAnimationFrame(frame);
+  }, [chat.loading, chat.conversation, pickupState.id, conversationId]);
+
   useEffect(() => {
     const lastMessage = chat.messages.at(-1)?.id;
     const lastPickup = pickupState.id === conversationId ? pickupState.proposals.at(-1)?.id : undefined;
@@ -451,7 +461,7 @@ export default function Messages() {
               onRespond={respondPickup} onSuggest={arrangePickup} onExchange={() => void refreshPickups(conversationId)} />}
           />
         ) : (
-          <main className="exchange-overview">
+          <main id="main-content" tabIndex={-1} className="exchange-overview">
             <h1>Your exchange</h1>
             {chat.error ? <p role="alert">{chat.error}</p> : <p role="status">Loading exchange…</p>}
             <button type="button" onClick={closeExchange}>View conversation</button>
@@ -465,7 +475,7 @@ export default function Messages() {
   return (
     <div className="messages-shell">
       <Navbar showSearch={false} />
-      <main className="messages-page">
+      <main id="main-content" tabIndex={-1} className="messages-page">
         <header className="messages-heading">
           <div>
             <h1>Messages</h1>
@@ -671,8 +681,11 @@ export default function Messages() {
                               node.scrollTop -
                               node.clientHeight <
                             90;
+                          setAtBottom(nearBottom.current);
                           if (nearBottom.current) setNewActivity(false);
                         }}
+                        role="log"
+                        aria-live={liveConversation === conversationId && atBottom ? "polite" : "off"}
                         aria-label="Message history"
                       >
                         {pickupState.id === conversationId &&
@@ -732,7 +745,7 @@ export default function Messages() {
                                     Pickup proposal{sender}
                                   </p>
                                   <h3>{proposal.meetingPlace}</h3>
-                                  <p>{pickupTimeLabel(proposal.timePickUp)} · Central Time</p>
+                                  <p><time dateTime={proposal.timePickUp}>{pickupTimeLabel(proposal.timePickUp)}</time> · Central Time</p>
                                   <PickupDetails
                                     proposal={proposal}
                                     acceptedOffer={offerAccepted}
@@ -841,6 +854,9 @@ export default function Messages() {
                                 <div
                                   className={`messages-bubble ${outgoing ? "outgoing" : "incoming"}`}
                                 >
+                                  <span className="sr-only">
+                                    {outgoing ? "You" : participant.name}:
+                                  </span>
                                   <p>{message.content}</p>
                                   <time dateTime={message.sentAt}>
                                     {timeLabel(message.sentAt)}
@@ -867,6 +883,9 @@ export default function Messages() {
                           );
                         })}
                       </div>
+                      <span role="status" className="sr-only">
+                        {newActivity ? "New activity below. Use the New activity button to move to it." : ""}
+                      </span>
                       {newActivity && (
                         <button
                           type="button"
@@ -890,6 +909,7 @@ export default function Messages() {
                       ) : (
                         <form
                           className="messages-composer"
+                          aria-label="Send a message"
                           onSubmit={(event) => {
                             event.preventDefault();
                             void chat.send();

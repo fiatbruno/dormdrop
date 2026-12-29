@@ -82,7 +82,7 @@ export default function AdminLogin() {
     <div className="admin-login-page">
       <Navbar variant="auth" authAction="login" />
 
-      <main className="admin-login-main">
+      <main id="main-content" tabIndex={-1} className="admin-login-main">
         <section className="admin-login-card">
           <div className="admin-login-icon">
             <ShieldCheck size={30} strokeWidth={1.8} />

@@ -163,9 +163,32 @@ const router = createBrowserRouter([
   },
 ]);
 
+function NavigationHelp() {
+  function skipToMain(event) {
+    event.preventDefault();
+    document.getElementById("main-content")?.focus();
+  }
+
+  return (
+    <div className="navigation-help">
+      <a className="sr-only focus:not-sr-only" href="#main-content" onClick={skipToMain}>
+        Skip to main content
+      </a>
+      <details>
+        <summary>Keyboard help</summary>
+        <p>
+          Press Tab to move forward and Shift+Tab to move back. Press Enter to
+          follow a link. Use headings and landmarks to find sections.
+        </p>
+      </details>
+    </div>
+  );
+}
+
 function App() {
   return (
     <AuthProvider>
+      <NavigationHelp />
       <RouterProvider router={router} />
     </AuthProvider>
   );

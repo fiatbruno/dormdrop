@@ -66,6 +66,7 @@ export default function PickupForm({ onClose, onSubmit }) {
             A new proposal will become the latest arrangement and may require a new acceptance before receipt can be confirmed.
           </p>
           <fieldset disabled={isSubmitting}>
+            <legend className="sr-only">Pickup details</legend>
             <PickupField name="location" label="Meeting place" error={errors.location}>
               {(field) => <input {...field} placeholder="e.g. Olin Center entrance" maxLength={200} required {...register("location")} />}
             </PickupField>

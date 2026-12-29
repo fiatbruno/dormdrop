@@ -40,7 +40,7 @@ export default function SellerProfile() {
   return (
     <div className="seller-profile-shell">
       <Navbar showSearch={false} />
-      <main className="seller-profile">
+      <main id="main-content" tabIndex={-1} className="seller-profile">
         <SellerReviews key={sellerId + ":" + page} sellerId={sellerId} page={page} listingContext={state} />
       </main>
       <Footer />

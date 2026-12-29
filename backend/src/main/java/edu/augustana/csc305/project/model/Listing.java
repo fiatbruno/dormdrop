@@ -14,6 +14,7 @@ import edu.augustana.csc305.project.model.ModerationTypes.Visibility;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 
 @Document(collection = "listings")
@@ -34,6 +35,7 @@ public class Listing {
     private String listingType = "For sale";
     private String imageUrl;
     private List<String> imageUrls;
+    private List<String> imageDescriptions;
     private boolean sellerHidden;
     private Visibility moderationVisibility = Visibility.VISIBLE;
     private ObjectId temporaryHideCaseId;
@@ -144,9 +146,31 @@ public class Listing {
         return imageUrl == null || imageUrl.isBlank() ? List.of() : List.of(imageUrl);
     }
 
+    public List<String> getImageDescriptions() {
+        int count = getImageUrls().size();
+        if (imageDescriptions == null || imageDescriptions.size() != count) {
+            return Collections.nCopies(count, "");
+        }
+        return List.copyOf(imageDescriptions);
+    }
+
     public void setImageUrls(List<String> imageUrls) {
-        this.imageUrls = List.copyOf(imageUrls);
-        this.imageUrl = imageUrls.isEmpty() ? null : imageUrls.get(0);
+        // Older clients send only URLs. Keep descriptions with their original photos.
+        List<String> previousUrls = getImageUrls();
+        List<String> previousDescriptions = getImageDescriptions();
+        setPhotos(imageUrls, imageUrls.stream().map(url -> {
+            int index = previousUrls.indexOf(url);
+            return index < 0 ? "" : previousDescriptions.get(index);
+        }).toList());
+    }
+
+    public void setPhotos(List<String> urls, List<String> descriptions) {
+        if (urls.size() != descriptions.size()) {
+            throw new IllegalArgumentException("Each photo needs a description entry.");
+        }
+        this.imageUrls = List.copyOf(urls);
+        this.imageDescriptions = List.copyOf(descriptions);
+        this.imageUrl = urls.isEmpty() ? null : urls.get(0);
     }
 
     public LocalDateTime getListedOn() {

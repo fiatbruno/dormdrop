@@ -80,6 +80,9 @@ test("non-administrators cannot view marketplace statistics", async ({ page }) =
   await page.route("**/api/v1/admin/statistics", (route) => { requested = true; return route.fulfill({ json: counts }); });
   await page.goto("/admin/statistics");
   await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(main).toHaveCount(1);
+  await expect(main.getByRole("alert")).toHaveText("Your account does not have administrator access.");
   expect(requested).toBe(false);
 });
 
@@ -103,4 +106,25 @@ test("dashboard links select the requested queue filters", async ({ page }) => {
   await allReportsRequest;
   await expect(page.getByRole("button", { name: "All reports", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Priority")).toHaveValue("");
+});
+
+test("mobile admin sidebar restores focus and search follows account actions", async ({ page, browserName }) => {
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  await page.route("**/api/v1/admin/users**", (route) =>
+    route.fulfill({ json: { items: [], total: 0, totalPages: 0, page: 0 } }));
+  await page.goto("/admin/users");
+  const toggle = page.getByRole("button", { name: "Open sidebar" });
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Close sidebar" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(page.getByRole("link", { name: "View marketplace" })).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(page.getByRole("link", { name: "Your profile" })).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(page.getByRole("searchbox")).toBeFocused();
 });

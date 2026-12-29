@@ -197,7 +197,7 @@ function NotificationsContent() {
   return (
     <div className="notifications-shell">
       <Navbar showSearch={false} />
-      <main className="notifications-page">
+      <main id="main-content" tabIndex={-1} className="notifications-page">
         <header className="notifications-heading">
           <div>
             <h1>Your notifications</h1>
@@ -263,6 +263,7 @@ function NotificationsContent() {
           </div>
         ) : (
           <>
+            <h2 className="sr-only">Notification list</h2>
             <ol className="notifications-list">
               {visibleItems.map((notification) => {
                 const pending = pendingIds.has(notification.id);
@@ -276,7 +277,7 @@ function NotificationsContent() {
                   >
                     <div className="notification-card__content">
                       <div className="notification-card__heading">
-                        <h2>{title}</h2>
+                        <h3>{title}</h3>
                         {!notification.readAt && (
                           <span className="notification-card__unread">
                             Unread

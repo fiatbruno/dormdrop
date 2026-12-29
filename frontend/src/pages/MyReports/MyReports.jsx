@@ -85,7 +85,7 @@ function MyReportsContent() {
   return (
     <div className="my-reports-shell">
       <Navbar showSearch={false} />
-      <main className="my-reports-page">
+      <main id="main-content" tabIndex={-1} className="my-reports-page">
         <p className="my-reports-eyebrow">Your activity</p>
         <h1>Your report status</h1>
         <p className="my-reports-intro">
@@ -119,7 +119,7 @@ function MyReportsContent() {
                       ? `Report ${report.referenceNumber}`
                       : "Report"}
                   </h2>
-                  <p>Submitted {formatDate(report.submittedAt)}</p>
+                  <p>Submitted <time dateTime={report.submittedAt}>{formatDate(report.submittedAt)}</time></p>
                 </div>
                 <span>{formatStatus(report.status)}</span>
               </li>

@@ -346,7 +346,7 @@ function Profile({
 
   return (
     <>
-      <main className="profile-page">
+      <main id="main-content" tabIndex={-1} className="profile-page">
         <Navbar showSearch={false} />
 
         <header className="profile-heading">
@@ -357,7 +357,7 @@ function Profile({
         </header>
 
         <div className="profile-layout">
-          <aside className="profile-sidebar">
+          <aside className="profile-sidebar" aria-label="Account shortcuts">
             <a href="#your-profile">Your profile</a>
             <a href="#account-security">Account security</a>
             <a href="#delete-account">Delete account</a>

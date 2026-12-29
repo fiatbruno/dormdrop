@@ -67,8 +67,8 @@ export default function AdminStatistics() {
             </tbody></table><p className="admin-statistics__table-footer">{reports.items.length} of {count(reports.total)} open cases · Newest first</p></div> : <p className="admin-statistics__table-state">No open report cases.</p>
           ) : <p className="admin-statistics__table-state">Loading report cases…</p>}
         </section>
-        <section id="marketplace-statistics" className="admin-statistics__market">
-          <div className="admin-statistics__market-heading"><div><h2>Marketplace statistics</h2><p>Monitor community activity across Augustana College.</p></div><button type="button" onClick={refresh} disabled={loading}>Refresh</button></div>
+        <section id="marketplace-statistics" aria-labelledby="statistics-title" className="admin-statistics__market">
+          <div className="admin-statistics__market-heading"><div><h2 id="statistics-title">Marketplace statistics</h2><p>Monitor community activity across Augustana College.</p></div><button type="button" onClick={refresh} disabled={loading}>Refresh</button></div>
           <div className="admin-statistics__panels">
             <article><h3>Marketplace activity</h3><p>Current totals</p><dl><div><dt>Total registered users</dt><dd>{count(statistics?.totalRegisteredUsers)}</dd></div><div><dt>Available listings</dt><dd>{count(statistics?.availableListings)}</dd></div><div><dt>Completed transactions</dt><dd>{count(statistics?.completedTransactions)}</dd></div></dl><p>Completed transactions count only buyer-confirmed receipts. Available listings exclude hidden, removed, reserved, or completed listings.</p></article>
             <article><h3>Safety snapshot</h3><dl><div><dt>Open reports</dt><dd>{count(reports?.total)}</dd></div><div><dt>Review queue</dt><dd>{inReview === null ? "—" : `${count(inReview)} in review`}</dd></div></dl><p>Use the report queue to investigate.</p><Link className="admin-statistics__panel-link" to="/staff/reports">Open reports</Link></article>

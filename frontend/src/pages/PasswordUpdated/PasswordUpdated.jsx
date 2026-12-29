@@ -15,7 +15,7 @@ export default function PasswordUpdated() {
         <Check size={24} />
       </div>
 
-      <h2>Password updated</h2>
+      <h1>Password updated</h1>
 
       <p className="passwordResetPage__subtitle">
         You can now log in with your new password.

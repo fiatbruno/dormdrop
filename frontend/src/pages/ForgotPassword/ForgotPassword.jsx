@@ -60,7 +60,7 @@ export default function ForgotPassword() {
         <LockKeyhole size={23} />
       </div>
 
-      <h2>Forgot your password?</h2>
+      <h1>Forgot your password?</h1>
 
       <p className="passwordResetPage__subtitle">
         Enter your campus email and we'll send a password-reset link.

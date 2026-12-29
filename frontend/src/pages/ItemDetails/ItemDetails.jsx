@@ -271,17 +271,17 @@ function ItemDetailsContent({ id }) {
   return (
     <div className="item-shell">
       <Navbar showSearch={false} />
-      <main className="item-page">
+      <main id="main-content" tabIndex={-1} className="item-page">
         <nav className="item-breadcrumbs" aria-label="Breadcrumb">
-          <Link to="/home">Browse items</Link>
-          {listing && (
-            <>
-              <span aria-hidden="true">/</span>
-              <span>{listing.category}</span>
-              <span aria-hidden="true">/</span>
-              <span aria-current="page">{listing.title}</span>
-            </>
-          )}
+          <ol className="flex flex-wrap gap-2">
+            <li><Link to="/home">Browse items</Link></li>
+            {listing && (
+              <>
+                <li><span aria-hidden="true">/ </span>{listing.category}</li>
+                <li aria-current="page"><span aria-hidden="true">/ </span>{listing.title}</li>
+              </>
+            )}
+          </ol>
         </nav>
         {loading ? (
           <div className="item-state" role="status">
@@ -306,10 +306,11 @@ function ItemDetailsContent({ id }) {
                 >
                   <div className="item-photo">
                     <PhotoGallery
-                      photos={listing.images.map(url => ({ url, key: url }))}
+                      photos={listing.photos}
                       title={listing.title}
                       className="item-gallery-image"
                       onPhotoChange={setActivePhoto}
+                      announcePosition={false}
                       fallback={<div className="item-photo-placeholder"><ImageOff size={40} aria-hidden="true" /><span>Photo unavailable</span></div>}
                     />
                   </div>

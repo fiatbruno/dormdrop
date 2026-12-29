@@ -96,11 +96,11 @@ export default function ResetPassword() {
         <LockKeyhole size={23} />
       </div>
 
-      <h2>
+      <h1>
         Choose a new
         <br />
         password
-      </h2>
+      </h1>
 
       <p className="passwordResetPage__subtitle">
         Make it memorable for you and hard for someone else to guess.
