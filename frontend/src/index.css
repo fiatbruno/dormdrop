@@ -72,6 +72,35 @@ a {
   color: var(--link);
 }
 
+.animated-focus:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #2563eb;
+  animation: focusPulse 1.5s infinite;
+}
+
+@keyframes focusPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px #fff,
+      0 0 0 4px #2563eb;
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 2px #fff,
+      0 0 0 6px rgb(37 99 235 / 60%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated-focus:focus-visible {
+    animation: none;
+  }
+}
+
 code {
   font-family: var(--mono);
   display: inline-flex;
